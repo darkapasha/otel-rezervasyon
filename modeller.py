@@ -1,4 +1,5 @@
 """Oda, Musteri ve Rezervasyon sınıfları. JSON'a çevirme (to_dict) ve geri okuma (from_dict) burada."""
+import math
 from datetime import date, datetime
 
 from hatalar import GecersizGirisHatasi, TarihHatasi
@@ -64,7 +65,7 @@ class Oda:
             deger = float(deger)
         except (TypeError, ValueError):
             raise GecersizGirisHatasi("Gecelik fiyat sayı olmalı.")
-        if deger <= 0:
+        if not math.isfinite(deger) or deger <= 0:
             raise GecersizGirisHatasi("Gecelik fiyat sıfırdan büyük olmalı.")
         self._fiyat = deger
 
@@ -78,14 +79,16 @@ class Oda:
     def __str__(self):
         return f"Oda {self.oda_no} ({self.tip}, {self.kapasite} kişi, {self.fiyat:.0f} TL)"
 
+    __repr__ = __str__          # listelerde ve hata ayıklarken okunur görünsün
+
     def __eq__(self, diger):
         return isinstance(diger, Oda) and diger.oda_no == self.oda_no
 
 
 class Musteri:
     def __init__(self, ad, soyad, telefon):
-        self.ad = _bos_olamaz(ad, "Ad")
-        self.soyad = _bos_olamaz(soyad, "Soyad")
+        self.ad = _isim_dogrula(ad, "Ad")
+        self.soyad = _isim_dogrula(soyad, "Soyad")
         telefon = str(telefon).strip().replace(" ", "")
         if not (telefon.isdigit() and len(telefon) == 11 and telefon.startswith("0")):
             raise GecersizGirisHatasi("Telefon 0 ile başlayan 11 haneli bir numara olmalı. Örnek: 05551234567")
@@ -104,6 +107,8 @@ class Musteri:
 
     def __str__(self):
         return f"{self.tam_ad} ({self.telefon})"
+
+    __repr__ = __str__          # listelerde ve hata ayıklarken okunur görünsün
 
 
 class Rezervasyon:
@@ -148,6 +153,8 @@ class Rezervasyon:
     def __str__(self):
         return f"{self.rez_no}: {self.musteri.tam_ad}, oda {self.oda_no}, {tarih_yaz(self.giris)} - {tarih_yaz(self.cikis)}"
 
+    __repr__ = __str__          # listelerde ve hata ayıklarken okunur görünsün
+
 
 def _pozitif_tamsayi(deger, alan):
     try:
@@ -163,4 +170,12 @@ def _bos_olamaz(deger, alan):
     deger = str(deger).strip()
     if not deger:
         raise GecersizGirisHatasi(f"{alan} boş bırakılamaz.")
+    return deger
+
+
+def _isim_dogrula(deger, alan):
+    """Ad ve soyad boş olamaz, sadece harf (Türkçe harfler dahil), boşluk, kesme ve tire içerebilir."""
+    deger = " ".join(_bos_olamaz(deger, alan).split())     # fazla boşlukları teke indirir
+    if not all(harf.isalpha() or harf in " '-" for harf in deger):
+        raise GecersizGirisHatasi(f"{alan} sadece harflerden oluşmalı.")
     return deger
