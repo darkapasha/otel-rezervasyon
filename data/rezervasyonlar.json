@@ -1,1 +1,80 @@
-[]
+[
+  {
+    "rez_no": "ANT-1001",
+    "ad": "Ayşe",
+    "soyad": "Yılmaz",
+    "telefon": "05321234567",
+    "oda_no": 104,
+    "giris": "12.12.2026",
+    "cikis": "16.12.2026",
+    "kisi": 2,
+    "gece": 4,
+    "toplam": 10000.0,
+    "durum": "aktif"
+  },
+  {
+    "rez_no": "ANT-1002",
+    "ad": "Mehmet",
+    "soyad": "Kaya",
+    "telefon": "05427654321",
+    "oda_no": 201,
+    "giris": "14.12.2026",
+    "cikis": "21.12.2026",
+    "kisi": 4,
+    "gece": 7,
+    "toplam": 23940.0,
+    "durum": "aktif"
+  },
+  {
+    "rez_no": "ANT-1003",
+    "ad": "Zeynep",
+    "soyad": "Demir",
+    "telefon": "05055551234",
+    "oda_no": 1905,
+    "giris": "19.12.2026",
+    "cikis": "23.12.2026",
+    "kisi": 2,
+    "gece": 4,
+    "toplam": 26000.0,
+    "durum": "aktif"
+  },
+  {
+    "rez_no": "ANT-1004",
+    "ad": "Emre",
+    "soyad": "Şahin",
+    "telefon": "05361112233",
+    "oda_no": 101,
+    "giris": "24.12.2026",
+    "cikis": "27.12.2026",
+    "kisi": 1,
+    "gece": 3,
+    "toplam": 4500.0,
+    "durum": "iptal"
+  },
+  {
+    "rez_no": "ANT-1005",
+    "ad": "Elif",
+    "soyad": "Arslan",
+    "telefon": "05449876543",
+    "oda_no": 301,
+    "giris": "30.12.2026",
+    "cikis": "02.01.2027",
+    "kisi": 3,
+    "gece": 3,
+    "toplam": 19500.0,
+    "durum": "aktif"
+  },
+  {
+    "rez_no": "ANT-1006",
+    "ad": "Burak",
+    "soyad": "Öztürk",
+    "telefon": "05301239876",
+    "oda_no": 105,
+    "giris": "05.01.2027",
+    "cikis": "08.01.2027",
+    "kisi": 2,
+    "gece": 3,
+    "toplam": 7500.0,
+    "durum": "aktif"
+  }
+]

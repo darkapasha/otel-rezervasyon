@@ -3,7 +3,7 @@ from datetime import date
 
 from hatalar import (CakismaHatasi, GecersizGirisHatasi, KapasiteHatasi,
                      KayitBulunamadiHatasi, TarihHatasi)
-from modeller import Musteri, Oda, Rezervasyon, tarih_coz
+from modeller import Musteri, Oda, Rezervasyon, tarih_coz, tarih_yaz
 from veri import JsonDeposu
 
 ODALAR_DOSYASI = "odalar.json"
@@ -40,8 +40,12 @@ class OtelSistemi:
         return [o for o in self.odalar if tip in (None, "", "Tümü") or o.tip == tip]
 
     def oda_bul(self, oda_no):
+        try:
+            oda_no = int(str(oda_no).strip())
+        except ValueError:
+            raise GecersizGirisHatasi("Oda numarası tam sayı olmalı.")
         for oda in self.odalar:
-            if oda.oda_no == int(oda_no):
+            if oda.oda_no == oda_no:
                 return oda
         raise KayitBulunamadiHatasi(f"{oda_no} numaralı oda bulunamadı.")
 
@@ -55,8 +59,13 @@ class OtelSistemi:
 
     def oda_guncelle(self, oda_no, tip, kapasite, fiyat):
         oda = self.oda_bul(oda_no)
-        Oda(oda_no, tip, kapasite, fiyat)          # önce doğrula, hata varsa hiçbir şey değişmez
-        oda.tip, oda.kapasite, oda.fiyat = tip, kapasite, fiyat
+        yeni = Oda(oda.oda_no, tip, kapasite, fiyat)   # önce doğrula, hata varsa hiçbir şey değişmez
+        bugun = date.today()
+        for r in self.rezervasyonlar:
+            if r.aktif_mi and r.oda_no == oda.oda_no and r.cikis > bugun and r.kisi > yeni.kapasite:
+                raise KapasiteHatasi(f"{r.rez_no} numaralı rezervasyon {r.kisi} kişilik, "
+                                     f"kapasite {yeni.kapasite} kişiye düşürülemez.")
+        oda.tip, oda.kapasite, oda.fiyat = yeni.tip, yeni.kapasite, yeni.fiyat
         self._kaydet()
         return oda
 
@@ -139,6 +148,10 @@ class OtelSistemi:
 
     def rezervasyon_bul(self, rez_no):
         rez_no = str(rez_no).strip().upper()
+        if not rez_no:
+            raise GecersizGirisHatasi("Rezervasyon numarası boş bırakılamaz.")
+        if rez_no.isdigit():                    # "1001" yazılırsa "ANT-1001" olarak aranır
+            rez_no = f"ANT-{rez_no}"
         for r in self.rezervasyonlar:
             if r.rez_no == rez_no:
                 return r
@@ -155,6 +168,8 @@ class OtelSistemi:
     def rezervasyon_guncelle(self, rez_no, oda_no, giris, cikis, kisi):
         """Admin için: oda ya da tarih değişirse uygunluk yeniden kontrol edilir."""
         rez = self.rezervasyon_bul(rez_no)
+        if not rez.aktif_mi:
+            raise GecersizGirisHatasi("İptal edilmiş rezervasyon güncellenemez.")
         oda, giris, cikis, kisi = self._kontrol_et(oda_no, giris, cikis, kisi,
                                                    haric_rez_no=rez.rez_no, gecmise_izin=True)
         rez.oda_no, rez.giris, rez.cikis, rez.kisi = oda.oda_no, giris, cikis, kisi
@@ -170,7 +185,7 @@ class OtelSistemi:
 
     # ------------------------------------------------------------ admin
     def admin_giris(self, kullanici, sifre):
-        return kullanici == self._admin["kullanici"] and sifre == self._admin["sifre"]
+        return str(kullanici).strip() == self._admin["kullanici"] and sifre == self._admin["sifre"]
 
     def musterileri_getir(self):
         """Her rezervasyon bir satır: müşteri bilgisi + rez no + oda + tarihler."""
@@ -194,13 +209,18 @@ class OtelSistemi:
 
     def istatistikler(self):
         aktif = [r for r in self.rezervasyonlar if r.aktif_mi]
-        tip_sayilari = {}
+        tip_sayilari, tip_gelirleri, oda_sayilari, aylik_gelir = {}, {}, {}, {}
         for r in aktif:
+            oda_sayilari[r.oda_no] = oda_sayilari.get(r.oda_no, 0) + 1
+            ay = tarih_yaz(r.giris)[3:]                  # "10.12.2026" -> "12.2026" (giriş ayına yazılır)
+            aylik_gelir[ay] = aylik_gelir.get(ay, 0) + r.toplam
             try:
                 tip = self.oda_bul(r.oda_no).tip
             except KayitBulunamadiHatasi:
                 continue
             tip_sayilari[tip] = tip_sayilari.get(tip, 0) + 1
+            tip_gelirleri[tip] = tip_gelirleri.get(tip, 0) + r.toplam
+        aylik_gelir = dict(sorted(aylik_gelir.items(), key=lambda ay: (ay[0][3:], ay[0][:2])))
         return {
             "toplam_oda": len(self.odalar),
             "toplam_rezervasyon": len(self.rezervasyonlar),
@@ -209,4 +229,8 @@ class OtelSistemi:
             "musteri_sayisi": len({r.musteri.telefon for r in self.rezervasyonlar}),
             "gelir": sum(r.toplam for r in aktif),
             "en_cok_tercih_edilen_tip": max(tip_sayilari, key=tip_sayilari.get) if tip_sayilari else "-",
+            # Ek istatistikler (ödevde önerilenler): sadece aktif rezervasyonlar sayılır
+            "en_cok_rezervasyon_yapilan_oda": max(oda_sayilari, key=oda_sayilari.get) if oda_sayilari else "-",
+            "tip_gelirleri": tip_gelirleri,     # {"Suit": 13000.0, ...}
+            "aylik_gelir": aylik_gelir,         # {"12.2026": 25000.0, "01.2027": ...}
         }
