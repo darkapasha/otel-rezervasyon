@@ -14,7 +14,7 @@ Tüm veriler `data/` klasöründeki JSON dosyalarında saklanır; program kapan�
    - Salim: [docs/01_Salim_Gorevler.md](docs/01_Salim_Gorevler.md)
    - Yiğit: [docs/02_Yigit_Gorevler.md](docs/02_Yigit_Gorevler.md)
    - Ataberk: [docs/03_Ataberk_Gorevler.md](docs/03_Ataberk_Gorevler.md)
-3. Yapılacaklar listesi: [Issues](https://github.com/darkapasha/otel-rezervasyon/issues)
+3. Yapılacaklar: [Issues](https://github.com/darkapasha/otel-rezervasyon/issues) (herkese atanmış) ve [Yapılacaklar panosu](https://github.com/users/darkapasha/projects/1) (Todo / In Progress / Done). İşe başlayınca kartı In Progress'e çekin.
 
 ## Ekip
 

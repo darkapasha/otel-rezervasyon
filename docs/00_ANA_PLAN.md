@@ -23,7 +23,7 @@ Plan dört dosyadan oluşuyor:
 | [02_Yigit_Gorevler.md](02_Yigit_Gorevler.md) | Yiğit | Ana ekran, tasarım, müşteri paneli; her görev için yapay zeka promptu |
 | [03_Ataberk_Gorevler.md](03_Ataberk_Gorevler.md) | Ataberk | Yönetici girişi ve paneli, grafik; her görev için yapay zeka promptu |
 
-Sıra şöyle: önce bu dosyada "Ortak kurulum"u yapın, "Ortak mimari"deki sınıf ve metot isimlerine göz atın, sonra kendi görev dosyanıza geçin. Yapılacaklar GitHub'da da **Issues** sekmesinde, herkese atanmış olarak duruyor; bir görevi bitirince hem dosyadaki kutucuğu işaretleyin hem issue'yu kapatın.
+Sıra şöyle: önce bu dosyada "Ortak kurulum"u yapın, "Ortak mimari"deki sınıf ve metot isimlerine göz atın, sonra kendi görev dosyanıza geçin. Yapılacaklar GitHub'da da **Issues** sekmesinde herkese atanmış olarak ve [Yapılacaklar panosunda](https://github.com/users/darkapasha/projects/1) duruyor; bir görevi bitirince hem dosyadaki kutucuğu işaretleyin hem issue'yu kapatın.
 
 **En önemli kural:** sınıf ve metot isimleri bu dokümandakiyle birebir aynı olacak. Üç kişi aynı anda kod yazıyor; isimler tutmazsa birleştirme günü her şey patlar.
 
