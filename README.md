@@ -7,6 +7,15 @@ Müşteri odaları listeleyip uygun oda arayabilir, rezervasyon yapabilir, rezer
 Yönetici şifreyle girip odaları, rezervasyonları, müşterileri, doluluğu ve geliri yönetir.
 Tüm veriler `data/` klasöründeki JSON dosyalarında saklanır; program kapanıp açılınca kaybolmaz.
 
+## Ekip için: önce buradan başlayın
+
+1. **[docs/00_ANA_PLAN.md](docs/00_ANA_PLAN.md)**: herkes önce bunu okur (kurulum, ortak mimari, kurallar, takvim, yapay zeka ile çalışma).
+2. Sonra kendi görev dosyanız (her görevin altında yapay zekaya yapıştırılacak hazır prompt var):
+   - Salim: [docs/01_Salim_Gorevler.md](docs/01_Salim_Gorevler.md)
+   - Yiğit: [docs/02_Yigit_Gorevler.md](docs/02_Yigit_Gorevler.md)
+   - Ataberk: [docs/03_Ataberk_Gorevler.md](docs/03_Ataberk_Gorevler.md)
+3. Yapılacaklar listesi: [Issues](https://github.com/darkapasha/otel-rezervasyon/issues)
+
 ## Ekip
 
 | Kişi | Sorumluluk | Dosyalar |
@@ -64,7 +73,7 @@ otel-rezervasyon/
     odalar.json
     rezervasyonlar.json
     admin.json
-  docs/                 ödev tanımı ve ekip görev planı
+  docs/                 ödev tanımı, ana plan ve kişi başı görev dosyaları
 ```
 
 ## Oda tipleri ve odalar
@@ -82,7 +91,7 @@ Rezervasyon numaraları `ANT-1001`, `ANT-1002` biçimindedir. 7 gece ve üzeri k
 
 - Her çalışmaya başlamadan önce **Pull**, bitirince **Commit + Push**.
 - Herkes kendi dosyasında çalışır. Başkasının dosyasına dokunmak gerekirse önce gruba yazılır.
-- Sınıf ve metot isimleri `docs/Ekip_Gorev_Plani.md` içindeki "Ortak mimari" bölümüyle birebir aynı olmalı.
+- Sınıf ve metot isimleri `docs/00_ANA_PLAN.md` içindeki "Ortak mimari" bölümüyle birebir aynı olmalı.
 - Dosya yolları her zaman `Path(__file__).parent` ile kurulur; kendi bilgisayarınıza özel yol (`C:\Users\...`) yazılmaz.
 - Commit mesajı ne yaptığınızı söylesin: `Müşteri paneline oda tipi filtresi eklendi` gibi.
-- Ayrıntılı görev listesi ve takvim: [docs/Ekip_Gorev_Plani.md](docs/Ekip_Gorev_Plani.md)
+- Yapılacaklar ayrıca [Issues](https://github.com/darkapasha/otel-rezervasyon/issues) sekmesinde, herkese atanmış olarak duruyor. Görevi bitirince issue'yu kapatın.
