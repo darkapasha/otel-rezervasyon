@@ -1,0 +1,74 @@
+[
+  {
+    "oda_no": 101,
+    "tip": "Tek Kişilik",
+    "kapasite": 1,
+    "fiyat": 1500
+  },
+  {
+    "oda_no": 102,
+    "tip": "Tek Kişilik",
+    "kapasite": 1,
+    "fiyat": 1500
+  },
+  {
+    "oda_no": 103,
+    "tip": "Tek Kişilik",
+    "kapasite": 1,
+    "fiyat": 1500
+  },
+  {
+    "oda_no": 104,
+    "tip": "Çift Kişilik",
+    "kapasite": 2,
+    "fiyat": 2500
+  },
+  {
+    "oda_no": 105,
+    "tip": "Çift Kişilik",
+    "kapasite": 2,
+    "fiyat": 2500
+  },
+  {
+    "oda_no": 106,
+    "tip": "Çift Kişilik",
+    "kapasite": 2,
+    "fiyat": 2500
+  },
+  {
+    "oda_no": 201,
+    "tip": "Aile Odası",
+    "kapasite": 4,
+    "fiyat": 3800
+  },
+  {
+    "oda_no": 202,
+    "tip": "Aile Odası",
+    "kapasite": 4,
+    "fiyat": 3800
+  },
+  {
+    "oda_no": 203,
+    "tip": "Aile Odası",
+    "kapasite": 4,
+    "fiyat": 3800
+  },
+  {
+    "oda_no": 204,
+    "tip": "Aile Odası",
+    "kapasite": 4,
+    "fiyat": 3800
+  },
+  {
+    "oda_no": 301,
+    "tip": "Suit",
+    "kapasite": 4,
+    "fiyat": 6500
+  },
+  {
+    "oda_no": 1905,
+    "tip": "Suit",
+    "kapasite": 4,
+    "fiyat": 6500
+  }
+]

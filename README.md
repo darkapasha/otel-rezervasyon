@@ -1,0 +1,88 @@
+# Mini Otel Rezervasyon Sistemi
+
+Antalya'daki bir otel için Python ve Tkinter ile yazılmış masaüstü rezervasyon uygulaması.
+Bilgisayar Programlama 2 dersi proje ödevi (2026-2027).
+
+Müşteri odaları listeleyip uygun oda arayabilir, rezervasyon yapabilir, rezervasyonunu sorgulayıp iptal edebilir.
+Yönetici şifreyle girip odaları, rezervasyonları, müşterileri, doluluğu ve geliri yönetir.
+Tüm veriler `data/` klasöründeki JSON dosyalarında saklanır; program kapanıp açılınca kaybolmaz.
+
+## Ekip
+
+| Kişi | Sorumluluk | Dosyalar |
+| --- | --- | --- |
+| Ahmed Salim Otlu | Çekirdek mantık, veri katmanı, rezervasyon algoritması, rapor birleştirme | `hatalar.py`, `modeller.py`, `veri.py`, `sistem.py`, `main.py`, `test_sistem.py` |
+| Mustafa Yiğit Koçer | Ana pencere, tasarım, müşteri paneli | `stil.py`, `arayuz_ana.py`, `arayuz_musteri.py`, `gorseller/` |
+| Ataberk Mataracı | Yönetici girişi ve yönetici paneli | `arayuz_admin.py` |
+
+## Çalıştırma
+
+Gereken: Python 3.12 veya daha yeni (Tkinter Python ile birlikte gelir).
+
+```
+python main.py
+```
+
+Mac/Linux'ta `python3 main.py`. Program ilk açılışta `data/` klasörünü ve JSON dosyalarını kendisi oluşturur.
+
+İsteğe bağlı: yönetici panelindeki doluluk grafiği için Matplotlib.
+
+```
+pip install matplotlib
+```
+
+Matplotlib kurulu değilse program yine çalışır.
+
+Arayüz olmadan çekirdek mantığı hızlıca test etmek için:
+
+```
+python test_sistem.py
+```
+
+## Yönetici girişi
+
+| Kullanıcı adı | Şifre |
+| --- | --- |
+| `admin` | `antalya07` |
+
+## Klasör yapısı
+
+```
+otel-rezervasyon/
+  main.py               programı başlatır
+  hatalar.py            kendi hata sınıflarımız
+  modeller.py           Oda, Musteri, Rezervasyon sınıfları
+  veri.py               JSON okuma ve güvenli yazma (JsonDeposu)
+  sistem.py             OtelSistemi: tüm iş mantığı
+  stil.py               renkler, yazı tipleri, otel adı
+  arayuz_ana.py         Uygulama penceresi, BasePanel, AnaEkran
+  arayuz_musteri.py     MusteriPaneli
+  arayuz_admin.py       AdminGiris, AdminPaneli
+  test_sistem.py        arayüzsüz hızlı test
+  gorseller/            otel görselleri (PNG)
+  data/                 kayıt dosyaları
+    odalar.json
+    rezervasyonlar.json
+    admin.json
+  docs/                 ödev tanımı ve ekip görev planı
+```
+
+## Oda tipleri ve odalar
+
+| Tip | Odalar |
+| --- | --- |
+| Tek Kişilik | 101, 102, 103 |
+| Çift Kişilik | 104, 105, 106 |
+| Aile Odası | 201, 202, 203, 204 |
+| Suit | 301, 1905 |
+
+Rezervasyon numaraları `ANT-1001`, `ANT-1002` biçimindedir. 7 gece ve üzeri konaklamalarda %10 indirim uygulanır.
+
+## Ekip için çalışma kuralları
+
+- Her çalışmaya başlamadan önce **Pull**, bitirince **Commit + Push**.
+- Herkes kendi dosyasında çalışır. Başkasının dosyasına dokunmak gerekirse önce gruba yazılır.
+- Sınıf ve metot isimleri `docs/Ekip_Gorev_Plani.md` içindeki "Ortak mimari" bölümüyle birebir aynı olmalı.
+- Dosya yolları her zaman `Path(__file__).parent` ile kurulur; kendi bilgisayarınıza özel yol (`C:\Users\...`) yazılmaz.
+- Commit mesajı ne yaptığınızı söylesin: `Müşteri paneline oda tipi filtresi eklendi` gibi.
+- Ayrıntılı görev listesi ve takvim: [docs/Ekip_Gorev_Plani.md](docs/Ekip_Gorev_Plani.md)

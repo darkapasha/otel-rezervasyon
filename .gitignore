@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.tmp
+
+# Sanal ortam
+.venv/
+venv/
+
+# Editör ve işletim sistemi dosyaları
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Not: data/ klasörü BİLEREK yükleniyor (ödev JSON dosyalarını da istiyor).
