@@ -643,38 +643,40 @@ OOP maddesi tek başına 15 puan, o yüzden ayrıntısı:
 
 ## Yapay zeka ile çalışma (herkes okusun)
 
-Her görevin altında **🤖 Yapay zekaya yaz** kutusu var. Kutudaki metni olduğu gibi kopyalayıp kendi yapay zeka asistanınıza (Claude, ChatGPT, Copilot, hangisini kullanıyorsanız) yapıştırın.
+Kodu yapay zeka asistanınız (Claude, ChatGPT, Copilot) yazacak. Her görevin altında **🤖 Yapay zekaya yapıştır** kutusu var. Her kutu tek başına yeterli, uzun ve eksiksiz bir prompt: projeyi, kuralları, kullanılacak metotları ve yapılacak işi anlatıyor.
 
 Nasıl kullanılır:
 
-1. Yeni bir sohbet açın ve **ilk mesaj olarak** aşağıdaki Başlangıç promptunu yapıştırın. `<KİŞİ>` yerine adınızı ve görevinizi yazın.
-2. Asistan dosyaları istediğinde o dosyaların içeriğini yapıştırın ya da dosyayı ekleyin. En az kendi dosyanızı ve `sistem.py`'yi verin; bu plan dosyasını da eklerseniz çok daha iyi sonuç alırsınız.
-3. Sonra kendi görevinizin kutusundaki promptu yapıştırın. Bir görev bitince aynı sohbette bir sonrakine geçin.
-4. Gelen kodu körü körüne yapıştırmayın: çalıştırın, deneyin, anlamadığınız satırı asistana sorun. Hoca sunumda kodu size soracak.
-5. Hata alırsanız hatanın **tamamını** (kırmızı yazının hepsini) ve ilgili kodu yapıştırıp "Bu hatayı neden alıyorum, nasıl düzeltirim?" diye sorun.
+1. Kendi bölümünüzdeki kutuları **sırayla** kullanın (ör. Yiğit 2.1, 2.2, 2.3...).
+2. Kutudaki metnin tamamını kopyalayın. En altta "DOSYALARIM" kısmında hangi dosyaların istendiği yazıyor: her dosya adının altına o dosyanın **güncel** içeriğini yapıştırın (ya da dosyaları sohbete ekleyin). Gönderin.
+3. Asistan dosyanın tamamını verecek. Kendi dosyanızın içini silip onu yapıştırın, kaydedin, `python main.py` ile çalıştırın, "Nasıl denerim" listesini deneyin.
+4. Çalışıyorsa Commit + Push, sonra sıradaki kutu. Çalışmıyorsa aşağıdaki "Hata aldım" promptunu aynı sohbette gönderin.
+5. Asistanın cevabın sonunda yazdığı 3 sunum sorusunu okuyun; hoca kodu size soracak.
+6. Asistan "Salim'den iste" diye bir şey yazarsa gruba yazın.
 
-**Başlangıç promptu (her yeni sohbette ilk mesaj):**
+**Hata aldım** (aynı sohbette gönder):
 
 ```text
-Sen bir Python ve Tkinter öğretmenisin. Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Ben <KİŞİ: adım ve görevim, ör. "Yiğit, müşteri arayüzü ve tasarım">.
+Verdiğin kodu yapıştırdım ve çalıştırınca şu hatayı aldım. Hatanın nedenini 2 cümleyle açıkla, sonra düzeltilmiş dosyanın TAMAMINI ver (yarım kod yok). İsimleri değiştirme, başka dosyaya dokunma.
+HATA (kırmızı yazının tamamı):
+<yapıştır>
+DOSYAMIN ŞU ANKİ HALİ:
+<yapıştır>
+```
 
-Proje bilgileri:
-- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib grafiği. Başka kütüphane (Pillow, customtkinter vb.) KULLANMA.
-- Veriler data/ klasöründe JSON: odalar.json, rezervasyonlar.json, admin.json. Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
-- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Arayüz hesap yapmaz, hep self.sistem üzerinden metot çağırır. Hatalar hatalar.py'deki OtelHatasi alt sınıflarıyla gelir, arayüz bunları messagebox ile gösterir.
-- Arayüz OOP: her ekran tk.Frame'den türeyen bir sınıf (BasePanel). Sayfa geçişi Uygulama sınıfında.
-- Otel Antalya'da. Renkler ve fontlar stil.py'de (RENKLER, FONTLAR, OTEL_ADI). Rezervasyon numarası ANT-1001 biçiminde. 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Admin girişi admin / antalya07.
-- Dosya sahipleri: Salim → hatalar.py, modeller.py, veri.py, sistem.py, main.py, test_sistem.py. Yiğit → stil.py, arayuz_ana.py, arayuz_musteri.py, gorseller/. Ataberk → arayuz_admin.py.
+**Yanlış çalışıyor** (aynı sohbette gönder):
 
-Kurallar:
-1. Mevcut sınıf ve metot isimlerini ASLA değiştirme; ekip aynı isimlerle çalışıyor. Yeni isim uyduracaksan önce bana sor.
-2. Sadece benim dosyamda değişiklik öner. Başkasının dosyasında (özellikle sistem.py) bir şey gerekiyorsa kodu yazma, "bunu Salim'den iste" diye söyle ve ne gerektiğini yaz.
-3. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, C:\Users\... gibi sabit yol yazma.
-4. Kodda kendi yazdığım gibi duracak kadar sade ol, Türkçe değişken isimleri ve kısa Türkçe yorumlar kullan.
-5. Her cevapta: önce ne yapacağını 2-3 cümleyle anlat, sonra değişen kodun tamamını ver (hangi dosya, hangi metot), en sonda "nasıl denerim" adımlarını yaz.
-6. Program hiçbir hatalı girişte kapanmamalı; hatayı try/except ile yakalayıp anlaşılır mesaj göster.
+```text
+Kod hata vermiyor ama şöyle davranıyor: <ne oluyor>. Olması gereken: <ne olmalı>. Nedenini açıkla ve düzeltilmiş dosyanın TAMAMINI ver.
+DOSYAMIN ŞU ANKİ HALİ:
+<yapıştır>
+```
 
-Şimdi sana dosyaları vereceğim. Okuyunca "hazırım" de ve dosyaların kısa özetini çıkar, henüz kod yazma.
+**Pull yaptım, conflict çıktı:**
+
+```text
+Git Pull yaptım ve aşağıdaki dosyada conflict çıktı (<<<<<<< ve >>>>>>> işaretli). İki tarafı da koruyarak dosyanın birleşmiş, çalışan TAMAMINI ver ve hangi kısmın kimden geldiğini kısaca açıkla.
+<dosyanın tamamını yapıştır>
 ```
 
 ## Görev 1: Ahmed Salim Otlu (çekirdek mantık ve veri katmanı)
@@ -683,7 +685,7 @@ Salim üç şey teslim ediyor: herkesin kullandığı ortak sınıflar, JSON ver
 
 ### 1.1 İskeleti repoya koy (12 Aralık gece, öncelik 1)
 
-Repo açıldı ve iskelet yüklendi: https://github.com/darkapasha/otel-rezervasyon. Bu adım için yapay zeka promptu gerekmiyor.
+Repo açıldı ve iskelet yüklendi: https://github.com/darkapasha/otel-rezervasyon. Bu adım için prompt gerekmiyor.
 
 Yiğit ve Ataberk bunu beklemeden ilerleyemez.
 
@@ -704,17 +706,61 @@ Hoca algoritmayı sana soracak. Şu soruların cevabını kendi cümlelerinle ve
 - [ ] Yazarken program kapanırsa JSON neden bozulmuyor? (`.tmp` + `os.replace`)
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-modeller.py ve sistem.py'yi bana bir öğrenciye anlatır gibi açıkla. Sunumda hoca bu soruları soracak, her birini kodda hangi satırların karşıladığını göstererek ve örnek tarihlerle cevapla:
-1. Bir oda neden 12-17 Kasım'a verilmiyor ama 15-18 Kasım'a veriliyor? (Rezervasyon.cakisiyor_mu)
-2. Gece sayısı nasıl hesaplanıyor, neden JSON'daki "gece" alanına güvenilmiyor? (Rezervasyon.gece property'si)
-3. Rezervasyon numarası nasıl benzersiz oluyor? (_yeni_rez_no)
-4. Admin bir rezervasyonun tarihini değiştirince neden kendi kendisiyle çakışmıyor? (haric_rez_no)
-5. İptal edilen rezervasyon neden gelire ve doluluğa girmiyor? (aktif_mi)
-6. Yazarken program kapanırsa JSON neden bozulmuyor? (.tmp + os.replace)
-Sonra bana bu konularda 5 tane "hocanın sorabileceği zor soru" sor, ben cevaplayayım, sen düzelt.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Salim (Ahmed Salim Otlu); görevim: çekirdek mantık ve veri katmanı. Benim dosyalarım: hatalar.py, modeller.py, veri.py, sistem.py, main.py, test_sistem.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+Bu bölümde kod yazmayacaksın; bana kodu ÖĞRETECEKSİN. Sunumda hoca rezervasyon algoritmasını bana soracak (15 puan). Aşağıdaki dosyaları oku ve şunları hazırla:
+A) Her dosyanın görevini ve sınıflar arası ilişkiyi (hangi sınıf hangisini kullanıyor) basit bir şemayla anlat.
+B) Şu 6 soruyu, ilgili kod satırlarını alıntılayıp örnek tarihlerle cevapla. Her cevabın sonunda sunumda söyleyeceğim 1-2 cümlelik "ezber cevap" ver:
+ 1. Bir oda 10-15 Kasım'da doluyken neden 12-17 Kasım'a verilmiyor ama 15-18 Kasım'a veriliyor? (Rezervasyon.cakisiyor_mu, koşulu formül olarak da yaz)
+ 2. Gece sayısı nasıl hesaplanıyor, neden JSON'daki "gece" alanına güvenilmiyor? (Rezervasyon.gece property'si)
+ 3. Rezervasyon numarası nasıl benzersiz oluyor? (_yeni_rez_no)
+ 4. Admin bir rezervasyonun tarihini değiştirince neden kendi kendisiyle çakışmıyor? (haric_rez_no)
+ 5. İptal edilen rezervasyon neden gelire ve doluluğa girmiyor? (aktif_mi)
+ 6. Yazarken program kapanırsa JSON neden bozulmuyor? (.tmp + os.replace)
+C) Kodda OOP'nin nerede kullanıldığını tablo yap: kalıtım, kapsülleme (property/setter), sınıf metodu (from_dict), özel hata sınıfları, __str__/__eq__.
+D) Hocanın sorabileceği 10 zor soru ve kısa cevapları.
+E) Kodda gördüğün bir hata ya da eksik varsa listele ve düzeltilmiş metodun tamamını ver.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- modeller.py ---
+<modeller.py içeriğini buraya yapıştır>
+--- sistem.py ---
+<sistem.py içeriğini buraya yapıştır>
+--- veri.py ---
+<veri.py içeriğini buraya yapıştır>
+--- hatalar.py ---
+<hatalar.py içeriğini buraya yapıştır>
 ```
 
 ### 1.3 Test dosyası (13 Aralık sabah)
@@ -724,15 +770,55 @@ Arayüzsüz, saniyeler içinde tüm mantığı deneyen bir dosya. Hem hata bulur
 ```python
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-test_sistem.py dosyasını inceliyorum. Şunları yap:
-1. Dosyanın ne yaptığını ve gerçek data/ klasörüne neden dokunmadığını (tempfile) anlat.
-2. Çıktıdaki her satırın "beklenen" sonucunu tablo halinde yaz: Test adı | Girdi | Beklenen | Neden.
-3. Eksik kalan önemli senaryoları öner ve dene(...) satırı olarak ekle: ör. boş ad/telefon, harf içeren telefon, geçmiş tarihli rezervasyon, iptal edilmiş rezervasyonu tekrar iptal, olmayan odaya rezervasyon, rezervasyon güncellemede çakışma, aynı gün giriş-çıkış.
-4. Eklediğin testlerden biri beklenmedik sonuç verirse sistem.py'de hangi metotta nasıl bir düzeltme gerektiğini göster.
-En sonda bu tabloyu rapordaki "Test senaryoları" bölümüne koyabileceğim hale getir (Beklenen / Gerçekleşen sütunlu).
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Salim (Ahmed Salim Otlu); görevim: çekirdek mantık ve veri katmanı. Benim dosyalarım: hatalar.py, modeller.py, veri.py, sistem.py, main.py, test_sistem.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+test_sistem.py'yi genişlet ve rapora hazır hale getir:
+1. Mevcut testleri koru. Şu senaryoları da dene(...) satırı olarak ekle: boş ad, boş telefon, harf içeren telefon, geçmiş tarihli rezervasyon, aynı gün giriş-çıkış, olmayan odaya rezervasyon, iptal edilmiş rezervasyonu tekrar iptal, rezervasyon güncellemede başka rezervasyonla çakışma, kendi tarihini değiştirirken kendisiyle çakışmama, iptal edilen rezervasyonun tarihine yeni rezervasyon yapılabilmesi, kapasite tam sınırda (ör. Çift Kişilik'e 2 kişi), oda fiyatı güncelleme, aktif rezervasyonu olmayan odayı silme, doluluk oranı, uygun_odalari_bul ile tip filtresi.
+2. Her testin yanına beklenen sonucu yaz ve çıktıda "BEKLENEN / GERÇEKLEŞEN / UYUMLU MU" görünsün; sonda "X testten Y'si beklendiği gibi" özeti çıksın.
+3. Testler gerçek data/ klasörüne dokunmasın (tempfile ile geçici klasör).
+4. Bir test beklenmedik sonuç verirse sistem.py'de neyin düzeltilmesi gerektiğini yaz ve düzeltilmiş sistem.py'nin TAMAMINI da ver.
+5. Rapordaki "Test senaryoları" bölümüne koyacağım tabloyu Markdown olarak hazırla: No | Test | Girdi | Beklenen | Gerçekleşen.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- test_sistem.py ---
+<test_sistem.py içeriğini buraya yapıştır>
+--- sistem.py ---
+<sistem.py içeriğini buraya yapıştır>
+--- modeller.py ---
+<modeller.py içeriğini buraya yapıştır>
+--- hatalar.py ---
+<hatalar.py içeriğini buraya yapıştır>
 ```
 
 # test_sistem.py
@@ -784,14 +870,65 @@ Beklenen: çakışan tarih, kapasite, metin, negatif, olmayan tarih, ters tarih,
 - [ ] `README.md`: nasıl çalıştırılır (`python main.py`), admin kullanıcı adı ve şifresi, Matplotlib'in isteğe bağlı olduğu.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-Ekip arkadaşlarımın kodu geldi, birleştirme yapıyorum. Sana güncel main.py, sistem.py, arayuz_musteri.py ve arayuz_admin.py dosyalarını vereceğim. Şunları yap:
-1. Arayüz dosyalarında çağrılan ama sistem.py'de olmayan ya da farklı parametreyle çağrılan bir OtelSistemi metodu var mı? Varsa listele ve sistem.py için eklemem gereken kodu ver.
-2. Uçtan uca deneme senaryosu yaz: müşteri rezervasyon yapar → admin panelinde görünür → admin iptal eder → müşteri panelinde oda tekrar uygun. Her adımda neye bakmam gerektiğini yaz.
-3. Teslim için data/rezervasyonlar.json içeriğini hazırla: 12 oda aynen kalsın, 4-5 gerçekçi Türk isimli örnek rezervasyon (1-2 tanesi "iptal" durumunda), tarihler Aralık 2026 - Ocak 2027 arasında, birbiriyle çakışmayan, ANT-1001'den başlayan numaralı. Alan isimleri modeller.py'deki to_dict() ile birebir aynı olsun.
-4. README.md'de eksik bir şey varsa (çalıştırma, admin şifresi, Matplotlib'in isteğe bağlı olduğu, ekran görüntüsü) ekleme öner.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Salim (Ahmed Salim Otlu); görevim: çekirdek mantık ve veri katmanı. Benim dosyalarım: hatalar.py, modeller.py, veri.py, sistem.py, main.py, test_sistem.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+Ekip arkadaşlarımın kodu geldi, birleştirme ve teslim hazırlığı yapıyorum:
+1. Arayüz dosyalarında çağrılan ama sistem.py'de olmayan ya da yanlış parametreyle çağrılan her OtelSistemi metodunu bul. Eksik metotları sistem.py'ye ekle ve sistem.py'nin TAMAMINI ver. Arayüz dosyalarında yanlış çağrı varsa hangi satırın nasıl düzeltileceğini (arkadaşıma ileteceğim) yaz.
+2. main.py'de tüm sayfaların eklendiğini, program açılışında veri hatası olursa düzgün mesaj verdiğini kontrol et; gerekirse main.py'nin TAMAMINI ver.
+3. Teslim için yeni data/rezervasyonlar.json'un TAMAMINI üret: 5 gerçekçi Türk isimli rezervasyon (2 tanesi "iptal"), tarihler 15 Aralık 2026 - 20 Ocak 2027 arası, birbiriyle çakışmayan, farklı oda tiplerinde, biri 7+ gece (indirimli), ANT-1001'den başlayan numaralar. Alan adları ve tarih biçimi modeller.py'deki Rezervasyon.to_dict() ile BİREBİR aynı olsun; toplam ücretleri oda fiyatlarına göre doğru hesapla.
+4. README.md'yi gözden geçir; eksik varsa (çalıştırma, admin bilgisi, Matplotlib isteğe bağlı, ekran görüntüsü yeri, klasör yapısı) README'nin TAMAMINI ver.
+5. Son olarak uçtan uca test listesi yaz: müşteri rezervasyon yapar → admin panelinde görünür → admin iptal eder → müşteri panelinde oda tekrar uygun → program kapatılıp açılınca veriler duruyor.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- main.py ---
+<main.py içeriğini buraya yapıştır>
+--- sistem.py ---
+<sistem.py içeriğini buraya yapıştır>
+--- modeller.py ---
+<modeller.py içeriğini buraya yapıştır>
+--- arayuz_ana.py ---
+<arayuz_ana.py içeriğini buraya yapıştır>
+--- arayuz_musteri.py ---
+<arayuz_musteri.py içeriğini buraya yapıştır>
+--- arayuz_admin.py ---
+<arayuz_admin.py içeriğini buraya yapıştır>
+--- data/odalar.json ---
+<data/odalar.json içeriğini buraya yapıştır>
+--- data/rezervasyonlar.json ---
+<data/rezervasyonlar.json içeriğini buraya yapıştır>
+--- README.md ---
+<README.md içeriğini buraya yapıştır>
 ```
 
 ### 1.5 Rapor (13 Aralık akşam)
@@ -805,17 +942,63 @@ Ekip arkadaşlarımın kodu geldi, birleştirme yapıyorum. Sana güncel main.py
 - [ ] Herkesin bölümünü tek dosyada birleştir, başlık numaralarını ve şekil numaralarını düzelt.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-Projenin "detaylı yazılım proje dokümanı"nın teknik bölümlerini yazıyorum. Sana kodu ve test çıktısını verdim. Akademik ama anlaşılır Türkçeyle, kodla birebir uyumlu şu bölümleri yaz:
-1. Giriş: amaç, kapsam, çözülen problem, kullanıcı rolleri (müşteri, yönetici), kullanılan teknolojiler (Python, Tkinter, JSON, Matplotlib).
-2. Yazılım tasarımı ve kod organizasyonu: dosya tablosu (dosya | sorumlu | görevi), sınıflar ve aralarındaki ilişki, OOP'nin nerede kullanıldığı (kalıtım, kapsülleme, property, kendi hata sınıflarımız).
-3. Veri yapıları: Oda, Musteri, Rezervasyon nesneleri ve JSON'daki sözlük karşılıkları, neden JSON seçildiği.
-4. Tarih ve oda uygunluğu algoritması: çakışma koşulu (formülüyle), örnek tarihlerle tablo, kapasite kontrolü, gece ve ücret hesabı, 7+ gece %10 indirim.
-5. Dosya yapısı: üç JSON dosyasının örnek içeriği, ne zaman okunup yazıldığı, .tmp ile güvenli yazma.
-6. Test senaryoları tablosu (Test | Girdi | Beklenen | Gerçekleşen).
-Uydurma bilgi yazma; koddan emin olmadığın bir şey varsa "[kontrol et]" diye işaretle.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Salim (Ahmed Salim Otlu); görevim: çekirdek mantık ve veri katmanı. Benim dosyalarım: hatalar.py, modeller.py, veri.py, sistem.py, main.py, test_sistem.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+Proje raporunun teknik bölümlerini YAZ. Ödev "detaylı yazılım proje dokümanı" istiyor, kısa rapor kabul edilmiyor. Akademik ama anlaşılır Türkçe, Word'e yapıştırılacak düzende (başlıklar numaralı, tablolar Markdown). Toplam en az 8-10 sayfa tutacak uzunlukta yaz:
+1. Giriş: projenin amacı, kapsamı, çözülen problem, kullanıcı rolleri (müşteri, yönetici), kullanılan teknolojiler (Python, Tkinter, JSON, Matplotlib) ve neden seçildikleri.
+2. Yazılım tasarımı ve kod organizasyonu: dosya tablosu (Dosya | Sorumlu | Görevi), sınıf listesi ve her sınıfın sorumluluğu, sınıflar arası ilişki (metin halinde UML sınıf diyagramı tarifi), katmanlı mimari (arayüz → OtelSistemi → JsonDeposu → JSON), OOP kullanımı tablosu (kalıtım, kapsülleme, property, sınıf metodu, özel hatalar, polimorfizm: BasePanel.yenile).
+3. Veri yapıları: Oda, Musteri, Rezervasyon nesneleri ve JSON'daki karşılıkları (örnek JSON ile), neden JSON.
+4. Tarih ve oda uygunluğu algoritması: çakışma koşulu formülü, 5-6 örnek tarihle Çakışır mı tablosu, kapasite kontrolü, gece ve ücret hesabı, 7+ gece %10 indirim örneği, sözde kod (pseudocode).
+5. Dosya yapısı: üç JSON dosyasının örnek içeriği, ne zaman okunup yazıldığı, .tmp + os.replace ile güvenli yazma.
+6. Hata yönetimi: özel hata sınıfları hiyerarşisi ve hangi durumda hangisinin fırlatıldığı tablosu.
+7. Test senaryoları tablosu (No | Test | Girdi | Beklenen | Gerçekleşen) test çıktısına göre.
+8. Sonuç ve geliştirme önerileri.
+Koddan emin olmadığın bir şey yazma; emin değilsen "[kontrol et]" diye işaretle. Şekil yerlerini "[Şekil X: ...]" diye belirt.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- hatalar.py ---
+<hatalar.py içeriğini buraya yapıştır>
+--- modeller.py ---
+<modeller.py içeriğini buraya yapıştır>
+--- veri.py ---
+<veri.py içeriğini buraya yapıştır>
+--- sistem.py ---
+<sistem.py içeriğini buraya yapıştır>
+--- test_sistem.py çıktısı ---
+<test_sistem.py çıktısı içeriğini buraya yapıştır>
+--- Ekip_Gorev_Plani.md (Not kriterleri bölümü) ---
+<Ekip_Gorev_Plani.md (Not kriterleri bölümü) içeriğini buraya yapıştır>
 ```
 
 ## Görev 2: Mustafa Yiğit Koçer (müşteri arayüzü ve tasarım)
@@ -838,14 +1021,50 @@ Müşteri panelinin içi için önerimiz `ttk.Notebook` ile üç sekme: **Odalar
 - [ ] Telifsiz bir Antalya/otel görseli bul (Unsplash, Pexels), **önceden** 800x300 gibi uygun boyuta küçült ve `gorseller/ana.png` olarak kaydet.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-stil.py ve arayuz_ana.py'yi inceledim. Otel Antalya'da; deniz mavisi #0E7490, kum beji #FAF3E3, portakal turuncusu #F28C28 kullanıyoruz.
-1. Bu renk paletine uyan, sade ama şık bir tasarım için stil.py'ye eklenebilecek ek renk/font önerileri ver (ör. buton üzerine gelince rengi, tablo başlık rengi, hata rengi). İsimleri Türkçe olsun, mevcut anahtarları değiştirme.
-2. ttk.Style ile Treeview, Button, Notebook ve Combobox'ı bu renklere göre ayarlayan bir stil_uygula(root) fonksiyonu yaz (stil.py'de duracak). Windows'ta "clam" teması renkleri daha iyi gösteriyor, onu kullan.
-3. Bunu Uygulama sınıfında tek satırla nasıl çağıracağımı göster.
-4. Unsplash/Pexels'ten Antalya/otel görselini 800x300 PNG'ye Windows'ta ek program kurmadan (Paint / Fotoğraflar uygulaması) nasıl küçülteceğimi adım adım anlat.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Yiğit (Mustafa Yiğit Koçer); görevim: ana pencere, tasarım ve müşteri paneli. Benim dosyalarım: stil.py, arayuz_ana.py, arayuz_musteri.py, gorseller/.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+Uygulamanın tasarım dilini kur. Antalya teması: deniz mavisi, kum beji, portakal turuncusu. Sade ama şık ve modern görünsün, hoca ilk buna bakacak.
+1. stil.py: mevcut OTEL_ADI, RENKLER ve FONTLAR anahtarlarını KORU, yanına gerekenleri ekle (ör. "deniz_koyu", "portakal_koyu" hover için, "gri_acik" tablo satırı için, "kirmizi" hata/iptal için, "yesil" başarılı için; FONTLAR'a "buyuk_sayi", "kucuk"). Bir stil_uygula(pencere) fonksiyonu yaz: ttk.Style ile "clam" temasını seç; Treeview (satır yüksekliği 28, başlık deniz mavisi zemin beyaz yazı, seçili satır portakal), Treeview.Heading, TNotebook ve TNotebook.Tab (seçili sekme deniz mavisi), TCombobox, TEntry, TScrollbar stillerini RENKLER'den ayarla.
+2. arayuz_ana.py: Uygulama.__init__ içinde stil_uygula(self) çağır, pencere başlığı OTEL_ADI, pencere boyutu 1100x700, minsize 950x620, ekranın ortasında açılsın. BasePanel.buton metodu üzerine gelince (Enter/Leave) koyu turuncuya dönsün. BasePanel'e başlık çubuğu yapan yardımcı bir ust_bar(yazi, renk) metodu ekle (diğer paneller kullanabilsin), içinde sağda "Ana Sayfa" butonu olsun.
+3. Başka hiçbir sınıfın ya da metodun adını değiştirme; hata_goster, Uygulama.sayfa_ekle, goster aynen kalsın.
+Ayrıca: Unsplash ya da Pexels'ten telifsiz bir Antalya/deniz/otel görselini 800x300 PNG olarak Windows'ta ek program kurmadan (Paint: Yeniden Boyutlandır + Kırp) nasıl hazırlayıp gorseller/ana.png olarak kaydedeceğimi adım adım yaz.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
+--- arayuz_ana.py ---
+<arayuz_ana.py içeriğini buraya yapıştır>
 ```
 
 ### 2.2 Ana ekran görseli
@@ -858,15 +1077,50 @@ from pathlib import Path
 GORSEL_KLASORU = Path(__file__).resolve().parent / "gorseller"
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-AnaEkran sınıfına (arayuz_ana.py) gorseller/ana.png görselini ekle:
-- tk.PhotoImage kullan, Pillow kullanma. Yolu Path(__file__).resolve().parent / "gorseller" ile kur.
-- Görseli self.gorsel olarak sakla ki ekranda kaybolmasın, bunun nedenini de bana açıkla.
-- Dosya yoksa ya da açılamazsa (tk.TclError) program çökmesin, görselin yerinde kibar bir "Antalya" başlığı kalsın.
-- Yerleşim: üstte otel adı (stil.OTEL_ADI), altında görsel, altında "Antalya" alt başlığı, en altta "Müşteri Paneli" ve "Yönetici Girişi" butonları ortalı.
-Sadece AnaEkran sınıfının değişen kodunu ver.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Yiğit (Mustafa Yiğit Koçer); görevim: ana pencere, tasarım ve müşteri paneli. Benim dosyalarım: stil.py, arayuz_ana.py, arayuz_musteri.py, gorseller/.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+AnaEkran sınıfını (arayuz_ana.py) şık bir karşılama ekranına çevir:
+1. Yerleşim (yukarıdan aşağı, ortalı): büyük otel adı (stil.OTEL_ADI, deniz mavisi), altında turuncu "Antalya" ve kısa bir slogan ("Akdeniz'in kalbinde huzurlu bir konaklama" gibi), ortada gorseller/ana.png görseli, altında yan yana iki büyük buton: "Müşteri Paneli" (uygulama.goster("musteri")) ve "Yönetici Girişi" (uygulama.goster("admin_giris")), en altta küçük gri yazıyla "Bilgisayar Programlama 2 Projesi".
+2. Görsel: tk.PhotoImage ile, yol Path(__file__).resolve().parent / "gorseller" / "ana.png". self.gorsel olarak sakla (neden gerektiğini yorumla açıkla). Dosya yoksa ya da açılamazsa (tk.TclError) program çökmesin; görselin yerine deniz mavisi zeminli, 800x300 boyutunda içinde beyaz "☀ Antalya" yazan bir Frame/Canvas göster.
+3. AnaEkran.yenile() boş kalabilir ama metot dursun.
+Sadece arayuz_ana.py'nin TAMAMINI ver (Uygulama, BasePanel, hata_goster dahil, onları bozmadan).
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
+--- arayuz_ana.py ---
+<arayuz_ana.py içeriğini buraya yapıştır>
 ```
 
 # AnaEkran.__init__ içinde, başlıktan önce:
@@ -965,17 +1219,56 @@ class MusteriPaneli(BasePanel):
 - [ ] Hatalı girişte uyarı penceresi çıkıyor, program kapanmıyor.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-arayuz_musteri.py'deki MusteriPaneli'ni düzenliyorum. Şunları yap:
-1. ttk.Notebook ile üç sekme kur: "Odalar ve Arama", "Rezervasyon Yap", "Rezervasyonum". Her sekme ayrı bir metotta kurulsun (_odalar_sekmesi, _rezervasyon_sekmesi, _sorgu_sekmesi).
-2. "Odalar ve Arama" sekmesi: Treeview tablo (Oda No, Tip, Kapasite, Gecelik Fiyat), üstünde giriş tarihi, çıkış tarihi (GG.AA.YYYY), kişi sayısı kutuları ve oda tipi Combobox'ı ("Tümü" + modeller.ODA_TIPLERI, state="readonly"). Bu filtre benim ek özelliğim.
-3. "Uygun Oda Ara" → self.sistem.uygun_odalari_bul(giris, cikis, kisi, tip). Sadece tip seçilip tarih boşsa self.sistem.odalari_getir(tip) ile filtrele.
-4. yenile() metodu panel her açıldığında tüm odaları tabloya bassın; tabloyu doldurmadan önce eski satırları silsin.
-5. Hatalı girişte OtelHatasi'ni yakalayıp messagebox ile göster, program kapanmasın. Uygun oda yoksa "Bu tarihlerde uygun oda yok" uyarısı.
-6. Fiyatları "1.500 TL" gibi okunaklı göster.
-Mevcut metot isimlerini (yenile, tabloyu_doldur, ara, onay_ozeti_goster) koru.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Yiğit (Mustafa Yiğit Koçer); görevim: ana pencere, tasarım ve müşteri paneli. Benim dosyalarım: stil.py, arayuz_ana.py, arayuz_musteri.py, gorseller/.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+MusteriPaneli'ni (arayuz_musteri.py) baştan düzenle. Mevcut metot isimleri (etiketli_kutu, tabloyu_doldur, yenile, ara, onay_ozeti_goster) KALSIN.
+1. Üstte BasePanel'deki ust_bar varsa onu kullanarak "Müşteri Paneli" başlığı ve "Ana Sayfa" butonu; yoksa kendin yap.
+2. ttk.Notebook ile üç sekme: "Odalar ve Arama", "Rezervasyon Yap", "Rezervasyonum". Her sekme ayrı metotta kurulsun: _odalar_sekmesi(), _rezervasyon_sekmesi(), _sorgu_sekmesi(). Bu adımda son ikisine sadece "Yakında" etiketi koy (sonraki adımlarda dolduracağım).
+3. "Odalar ve Arama" sekmesi: arama formu (giriş tarihi, çıkış tarihi GG.AA.YYYY, kişi sayısı Spinbox 1-6, oda tipi Combobox: "Tümü" + ODA_TIPLERI, state="readonly") + "Uygun Oda Ara" ve "Tümünü Göster" butonları. Giriş kutusu varsayılan olarak yarının, çıkış 3 gün sonrasının tarihiyle dolu gelsin.
+4. Altında Treeview tablo + dikey Scrollbar: Oda No, Tip, Kapasite, Gecelik Fiyat ("1.500 TL" biçiminde). Satırlar zebra (tag ile bir açık bir koyu). Tablonun altında "12 oda listeleniyor" gibi bir bilgi yazısı.
+5. ara(): tarihler boşsa ve sadece tip seçiliyse self.sistem.odalari_getir(tip) ile filtrele (bu benim ek özelliğim: oda tipine göre filtre). Tarihler doluysa self.sistem.uygun_odalari_bul(giris, cikis, kisi, tip). Sonuç boşsa "Bu tarihlerde uygun oda yok" bilgisi. Hata olursa hata_goster(e).
+6. yenile(): panel her açıldığında tüm odaları göstersin.
+7. onay_ozeti_goster mevcut haliyle kalsın.
+arayuz_musteri.py'nin TAMAMINI ver.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_musteri.py ---
+<arayuz_musteri.py içeriğini buraya yapıştır>
+--- arayuz_ana.py ---
+<arayuz_ana.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 2.4 Rezervasyon formu ve onay özeti (13 Aralık öğlene kadar)
@@ -1006,15 +1299,54 @@ def rezervasyon_yap(self):
 - [ ] Başarılı rezervasyondan sonra rezervasyon numarası gösteriliyor ve form temizleniyor.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-MusteriPaneli'nin "Rezervasyon Yap" kısmını yaz:
-1. Kullanıcı Odalar tablosundan bir oda seçer (seçmeden basarsa uyarı). Ad, soyad, telefon kutuları; giriş/çıkış/kişi arama kutularından alınır.
-2. "Rezervasyon Yap" → önce self.sistem.ucret_hesapla(oda_no, giris, cikis) ile onay özeti: oda no ve tipi, giriş, çıkış, gece sayısı, gecelik fiyat, varsa %10 indirim (7+ gece), toplam. onay_ozeti_goster metodunu kullan, messagebox.askyesno ile sor.
-3. Evet derse self.sistem.rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi). Başarılıysa rezervasyon numarasını büyük ve net göster ("Rezervasyon numaranız: ANT-1003, lütfen not alın"), formu temizle, tabloyu yenile.
-4. Tüm hataları (boş alan, kapasite, çakışma, hatalı tarih) OtelHatasi olarak yakala ve göster.
-5. Treeview'den seçili satırı nasıl aldığını açıkla (değerler int olarak gelir).
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Yiğit (Mustafa Yiğit Koçer); görevim: ana pencere, tasarım ve müşteri paneli. Benim dosyalarım: stil.py, arayuz_ana.py, arayuz_musteri.py, gorseller/.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+MusteriPaneli'nin "Rezervasyon Yap" sekmesini (_rezervasyon_sekmesi) yaz:
+1. Sol tarafta "Seçilen oda" kartı: kullanıcı "Odalar ve Arama" sekmesindeki tablodan bir oda seçince (<<TreeviewSelect>>) bu kartta oda no, tip, kapasite, gecelik fiyat görünsün. Ayrıca Odalar sekmesine "Bu Odayı Seç ve Rezervasyona Geç" butonu ekle, basınca bu sekmeye geçsin.
+2. Sağ tarafta form: Ad, Soyad, Telefon (Entry), giriş ve çıkış tarihi ile kişi sayısı (arama formundakiler buraya otomatik kopyalansın ama değiştirilebilsin). Form altında canlı ücret önizleme: tarihler geçerliyse self.sistem.ucret_hesapla ile "5 gece x 2.500 TL = 12.500 TL" (7+ gece ise indirimli hali) yazsın; geçersizse boş kalsın.
+3. "Rezervasyon Yap" butonu: oda seçilmemişse uyarı. Sonra onay_ozeti_goster(oda_no) ile özet göster (onay_ozeti_goster'ı bu sekmedeki tarih kutularını kullanacak şekilde güncelle; özet: oda, giriş, çıkış, gece, gecelik fiyat, varsa %10 indirim, toplam). Evet derse self.sistem.rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi).
+4. Başarılıysa ayrı bir şık bilgi penceresi (Toplevel ya da messagebox): "Rezervasyonunuz alındı! Rezervasyon numaranız: ANT-1003. Lütfen not alın." Sonra form temizlensin, oda tablosu yenilensin.
+5. Tüm hatalar (boş alan, kapasite, çakışma, hatalı tarih) yakalanıp hata_goster(e) ile gösterilsin, program kapanmasın.
+arayuz_musteri.py'nin TAMAMINI ver.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_musteri.py ---
+<arayuz_musteri.py içeriğini buraya yapıştır>
+--- arayuz_ana.py ---
+<arayuz_ana.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 2.5 Sorgulama ve iptal (13 Aralık öğleden sonra)
@@ -1025,14 +1357,54 @@ MusteriPaneli'nin "Rezervasyon Yap" kısmını yaz:
 - [ ] Olmayan numarada `KayitBulunamadiHatasi` uyarısı çıkıyor.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-MusteriPaneli'nin "Rezervasyonum" sekmesini yaz:
-1. Rezervasyon numarası kutusu + "Sorgula" butonu → self.sistem.rezervasyon_bul(no). Kullanıcı "ant-1001" ya da boşluklu yazarsa da bulsun (strip + upper).
-2. Bulunursa düzenli bir bilgi kartında göster: rezervasyon no, müşteri (rez.musteri.tam_ad, telefon), oda no ve tipi (self.sistem.oda_bul(rez.oda_no)), giriş ve çıkış (tarih_yaz ile), gece (rez.gece), toplam ücret, durum. Durum "iptal" ise kırmızı yazsın.
-3. "İptal Et" butonu: önce messagebox.askyesno("Emin misiniz?", ...), sonra self.sistem.rezervasyon_iptal(no), kart güncellensin ve durum "iptal" görünsün. Zaten iptal edilmişse buton pasif olsun.
-4. Olmayan numarada KayitBulunamadiHatasi uyarısı çıksın.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Yiğit (Mustafa Yiğit Koçer); görevim: ana pencere, tasarım ve müşteri paneli. Benim dosyalarım: stil.py, arayuz_ana.py, arayuz_musteri.py, gorseller/.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+MusteriPaneli'nin "Rezervasyonum" sekmesini (_sorgu_sekmesi) yaz:
+1. Ortada rezervasyon numarası kutusu (placeholder gibi gri "ANT-1001" ipucu) + "Sorgula" butonu; Enter tuşu da sorgulasın. self.sistem.rezervasyon_bul(no) kullan (büyük/küçük harf ve boşluğu OtelSistemi hallediyor).
+2. Bulunursa düzenli bir bilgi kartı: Rezervasyon No, Müşteri (rez.musteri.tam_ad), Telefon, Oda (self.sistem.oda_bul(rez.oda_no) ile no ve tip), Giriş ve Çıkış (tarih_yaz ile GG.AA.YYYY), Gece (rez.gece), Kişi, Toplam Ücret ("12.500 TL"), Durum. Durum aktifse yeşil "AKTİF", iptalse kırmızı "İPTAL EDİLDİ".
+3. "Rezervasyonu İptal Et" butonu: sadece aktif rezervasyonda etkin. Önce messagebox.askyesno("Emin misiniz?", "ANT-1001 numaralı rezervasyon iptal edilecek. Bu işlem geri alınamaz."), Evet ise self.sistem.rezervasyon_iptal(no), kart yenilensin, buton pasifleşsin, bilgi mesajı çıksın.
+4. Olmayan numarada KayitBulunamadiHatasi hata_goster ile gösterilsin ve kart temizlensin.
+5. Panel her açıldığında (yenile) bu sekmedeki kutu ve kart temizlensin.
+arayuz_musteri.py'nin TAMAMINI ver.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_musteri.py ---
+<arayuz_musteri.py içeriğini buraya yapıştır>
+--- arayuz_ana.py ---
+<arayuz_ana.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 2.6 Sık hatalar
@@ -1043,12 +1415,52 @@ MusteriPaneli'nin "Rezervasyonum" sekmesini yaz:
 - Görsel görünmüyor → `self.gorsel` ile sakla (2.2).
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-Programım şu hatayı veriyor / şöyle davranıyor: <HATAYI VE NE OLDUĞUNU YAZ>
-İlgili kod aşağıda. Nedenini bana açıkla ve düzeltilmiş kodu ver. Kontrol et: command=self.ara() yerine command=self.ara mı yazılmış, aynı Frame içinde pack ve grid karışmış mı, görsel self ile saklanmış mı, Treeview yeniden doldurulmadan önce temizlenmiş mi.
-<KODU YAPIŞTIR>
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Yiğit (Mustafa Yiğit Koçer); görevim: ana pencere, tasarım ve müşteri paneli. Benim dosyalarım: stil.py, arayuz_ana.py, arayuz_musteri.py, gorseller/.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+Müşteri tarafının son kontrolünü ve cilasını yap:
+1. Dosyalarımda şu hataları ara ve düzelt: command=self.metot() (parantezli), aynı Frame içinde pack+grid karışımı, self ile saklanmayan görseller, temizlenmeden doldurulan Treeview, yakalanmayan hatalar, sabit yazılmış sayılar, kullanılmayan import'lar.
+2. Tüm akışı zihinde test et: ana ekran → müşteri paneli → arama (geçerli, geçersiz tarih, harf girilmiş kişi, ters tarih) → oda seç → rezervasyon (boş ad, kapasite aşımı, çakışma) → sorgula → iptal → tekrar iptal. Her birinde program kapanmadan anlaşılır mesaj çıkıyor mu?
+3. Görsel cila: boşluklar (padx/pady) tutarlı, pencere küçültülünce düzen bozulmuyor, tüm yazılar Türkçe ve düzgün.
+Düzelttiğin her dosyanın TAMAMINI ver ve neyi neden değiştirdiğini madde madde yaz.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_ana.py ---
+<arayuz_ana.py içeriğini buraya yapıştır>
+--- arayuz_musteri.py ---
+<arayuz_musteri.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 2.7 Rapor ve sunum (13 Aralık akşam)
@@ -1060,14 +1472,53 @@ Programım şu hatayı veriyor / şöyle davranıyor: <HATAYI VE NE OLDUĞUNU YA
 - [ ] Sunumda kendi slaytların: ana ekran, müşteri paneli, oda tipi filtresi.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-Proje raporunun müşteri tarafı bölümlerini ve sunum slaytlarımı hazırlıyorum. Kodu biliyorsun. Şunları yaz:
-1. Müşteri gereksinim analizi: müşterinin yapabildiği her işlem, hangi ödev gereksinimini karşıladığı, hangi sınıf/metotla yapıldığı (tablo halinde).
-2. Dört akış şeması için draw.io'da çizeceğim adımlar: genel program akışı, uygun oda arama, rezervasyon oluşturma, rezervasyon iptali. Her şema için kutuları sırayla yaz: (Başlangıç/Bitiş oval, İşlem dikdörtgen, Karar baklava) ve hata durumlarının oklarını belirt.
-3. Ana ekran, müşteri paneli sekmeleri ve hata mesajları ekran görüntülerinin altına konacak 2-3 cümlelik açıklamalar.
-4. Sunum için 4-5 slaytlık içerik ve konuşma notları: ana ekran ve tasarım (Antalya teması, renkler), müşteri paneli, oda tipi filtresi (ek özelliğim), rezervasyon akışı canlı demo sırası. Her slayt için 3-4 madde ve 30 saniyelik konuşma metni.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Yiğit (Mustafa Yiğit Koçer); görevim: ana pencere, tasarım ve müşteri paneli. Benim dosyalarım: stil.py, arayuz_ana.py, arayuz_musteri.py, gorseller/.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+Proje raporunun müşteri tarafı bölümlerini ve sunum slaytlarımı YAZ (Word'e yapıştırılacak düzende, akademik ama anlaşılır Türkçe):
+1. Müşteri gereksinim analizi: müşterinin yapabildiği her işlem için tablo: İşlem | Karşıladığı ödev gereksinimi | Ekran/Sekme | Kullanılan sınıf ve metot.
+2. Arayüz tasarımı: renk paleti ve neden Antalya teması, ekran düzeni, kullanılabilirlik kararları (onay özeti, iptal onayı, hata mesajları).
+3. Dört akış şemasını draw.io'da (app.diagrams.net) çizebileceğim şekilde adım adım tarif et: genel program akışı, uygun oda arama, rezervasyon oluşturma, rezervasyon iptali. Her şema için sırayla kutuları yaz ve tipini belirt (Başlangıç/Bitiş = oval, İşlem = dikdörtgen, Karar = baklava, Giriş/Çıkış = paralelkenar), karar kutularının Evet/Hayır oklarının nereye gittiğini ve hata durumlarını yaz. İstersen draw.io'ya içe aktarılabilecek Mermaid flowchart kodunu da ver.
+4. Ekran görüntüsü açıklamaları: ana ekran, oda listesi, arama sonucu, oda tipi filtresi, rezervasyon formu, onay özeti, başarı mesajı, sorgulama kartı, iptal onayı, hata mesajları. Her biri için "[Şekil X: ...]" başlığı ve 2-3 cümle açıklama.
+5. Sunum: 5 slaytlık içerik (başlık + 3-4 madde) ve her slayt için 30-40 saniyelik konuşma metni: ana ekran ve tasarım, müşteri paneli, oda tipi filtresi (ek özelliğim), rezervasyon akışı, sorgulama ve iptal. Canlı demo sırasını da yaz.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_ana.py ---
+<arayuz_ana.py içeriğini buraya yapıştır>
+--- arayuz_musteri.py ---
+<arayuz_musteri.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ## Görev 3: Ataberk Mataracı (yönetici paneli)
@@ -1148,16 +1599,54 @@ class AdminPaneli(BasePanel):
 - [ ] "Çıkış" ana ekrana dönüyor; tekrar girişte kutular boş (`yenile`).
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-arayuz_admin.py'deki AdminGiris sınıfını tamamla:
-1. Kullanıcı adı ve şifre kutuları (şifre show="*"), "Giriş" ve "Geri" butonları. Enter tuşu da giriş yapsın.
-2. "Giriş" → self.sistem.admin_giris(kullanici, sifre). Doğruysa AdminPaneli'ne geç, yanlışsa messagebox uyarısı ver, şifre kutusunu temizle, panel açılmasın.
-3. yenile() her açılışta kutuları boşaltsın ve imleci kullanıcı adı kutusuna koysun.
-4. Görsel olarak müşteri panelinden ayrılsın: üst bar koyu lacivert (stil.RENKLER["lacivert"]).
-5. AdminPaneli'nde sağ üstte "Çıkış" butonu ana ekrana dönsün.
-Mevcut sınıf ve metot isimlerini koru, sadece arayuz_admin.py'nin değişen kodunu ver.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Ataberk (Ataberk Mataracı); görevim: yönetici girişi ve yönetici paneli. Benim dosyalarım: arayuz_admin.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+AdminGiris sınıfını (arayuz_admin.py) şık ve eksiksiz yap:
+1. Koyu lacivert (RENKLER["lacivert"]) üst bar ile müşteri panelinden görsel olarak ayrılsın (ödev bunu istiyor). Ortada beyaz bir kart içinde: "Yönetici Girişi" başlığı, kilit simgesi (🔒 yazısı yeterli), Kullanıcı adı ve Şifre kutuları (şifre show="*"), "Şifreyi göster" Checkbutton'ı, "Giriş Yap" ve "Ana Sayfa" butonları.
+2. Enter tuşu giriş yapsın. Boş alan varsa "Kullanıcı adı ve şifre boş bırakılamaz" uyarısı.
+3. giris_yap(): self.sistem.admin_giris(kullanici, sifre) True ise uygulama.goster("admin"), değilse "Kullanıcı adı ya da şifre hatalı" uyarısı, şifre kutusu temizlensin, panel açılmasın. 3 hatalı denemeden sonra butonu 10 saniye pasif yap (after ile) ve bunu kullanıcıya yaz.
+4. yenile(): her açılışta kutular boşalsın, imleç kullanıcı adı kutusuna gelsin.
+5. AdminPaneli sınıfına şimdilik dokunma, olduğu gibi kalsın.
+arayuz_admin.py'nin TAMAMINI ver.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_admin.py ---
+<arayuz_admin.py içeriğini buraya yapıştır>
+--- arayuz_ana.py ---
+<arayuz_ana.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 3.2 Sekmeler
@@ -1184,11 +1673,53 @@ def yenile(self):          # panel her açıldığında
 Bir sekmede değişiklik yapılınca (oda silme, iptal) `self.yenile()` çağır, diğer sekmeler de güncellensin.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-AdminPaneli'ni ttk.Notebook ile sekmelere böl: Özet, Odalar, Rezervasyonlar, Müşteriler, Doluluk, Grafik. Her sekme ayrı bir metotta kurulsun (_ozet_sekmesi, _odalar_sekmesi, _rezervasyonlar_sekmesi, _musteriler_sekmesi, _doluluk_sekmesi, _grafik_sekmesi) ki __init__ kısa kalsın. Şimdilik henüz yazılmayan sekmelere "Yakında" etiketi koy.
-yenile() metodu tüm sekmelerin verisini OtelSistemi'nden yeniden çeksin; bir sekmede değişiklik olunca (oda silme, iptal) self.yenile() çağrılsın. Yapıyı açıkla ve kodu ver.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Ataberk (Ataberk Mataracı); görevim: yönetici girişi ve yönetici paneli. Benim dosyalarım: arayuz_admin.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+AdminPaneli'nin iskeletini kur (AdminGiris'e dokunma):
+1. Üstte koyu lacivert bar: solda "Yönetim Paneli · " + OTEL_ADI, sağda "Çıkış" butonu (uygulama.goster("ana")).
+2. ttk.Notebook ile 6 sekme: Özet, Odalar, Rezervasyonlar, Müşteriler, Doluluk, Grafik. Her sekme ayrı metotta kurulsun: _ozet_sekmesi, _odalar_sekmesi, _rezervasyonlar_sekmesi, _musteriler_sekmesi, _doluluk_sekmesi, _grafik_sekmesi. Odalar sekmesine mevcut oda tablosunu taşı (self.tablo adı korunsun ya da self.oda_tablosu yap, ama yenile() çalışsın). Diğer sekmelere şimdilik "Yakında" etiketi koy.
+3. yenile(): her sekmenin kendi yenileme metodunu çağırsın (_ozet_yenile, _odalar_yenile, ... henüz boş olanlar pass). Bir sekmede veri değişince (oda silme, iptal) self.yenile() çağrılacak, böylece tüm sekmeler güncel kalacak.
+4. Yardımcı metot: tablo_olustur(ebeveyn, kolonlar, basliklar, genislikler) → Scrollbar'lı Treeview döndürsün; tüm sekmeler bunu kullanacak. tabloyu_temizle(tablo) da ekle.
+arayuz_admin.py'nin TAMAMINI ver.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_admin.py ---
+<arayuz_admin.py içeriğini buraya yapıştır>
+--- arayuz_ana.py ---
+<arayuz_ana.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 3.3 Özet dashboard (13 Aralık sabah)
@@ -1198,14 +1729,51 @@ yenile() metodu tüm sekmelerin verisini OtelSistemi'nden yeniden çeksin; bir s
 - [ ] Ödev uyarısı: bu değerler **asla kodda sabit yazılmaz**, hep `OtelSistemi`'den gelir.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-AdminPaneli'nin "Özet" sekmesini yaz:
-- self.sistem.istatistikler() sözlüğündeki değerleri büyük kartlar halinde göster: Toplam Oda, Aktif Rezervasyon, İptal Edilen, Müşteri Sayısı, Toplam Gelir (TL, binlik ayraçlı), En Çok Tercih Edilen Oda Tipi.
-- Bugünün doluluk oranı: self.sistem.doluluk(date.today())["oran"], yüzde olarak.
-- Kartlar grid ile 3x2 düzende, stil.py renkleriyle.
-- Hiçbir sayı kodda sabit yazılmasın, hepsi OtelSistemi'nden gelsin; yenile() çağrılınca güncellensin.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Ataberk (Ataberk Mataracı); görevim: yönetici girişi ve yönetici paneli. Benim dosyalarım: arayuz_admin.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+AdminPaneli'nin "Özet" sekmesini (_ozet_sekmesi + _ozet_yenile) yaz:
+1. 3x2 kart düzeni (grid): Toplam Oda, Aktif Rezervasyon, İptal Edilen, Müşteri Sayısı, Toplam Gelir, En Çok Tercih Edilen Oda Tipi. Her kart beyaz zemin, üstte küçük gri başlık, altta büyük renkli sayı (FONTLAR'da yoksa ("Segoe UI", 26, "bold")). Gelir "45.000 TL" biçiminde binlik ayraçlı.
+2. Kartların altında geniş bir "Bugünün doluluğu" şeridi: self.sistem.doluluk(date.today()) ile "12 odadan 3'ü dolu · %25" ve ttk.Progressbar ile görsel çubuk.
+3. Altında "Son 5 rezervasyon" küçük tablosu (self.sistem.rezervasyon_ara("") listesinin sonu): Rez No, Müşteri, Oda, Giriş, Durum.
+4. Değerlerin HİÇBİRİ kodda sabit olmasın; hepsi self.sistem.istatistikler() ve doluluk()'tan gelsin. _ozet_yenile() çağrılınca güncellensin.
+arayuz_admin.py'nin TAMAMINI ver.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_admin.py ---
+<arayuz_admin.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 3.4 Oda yönetimi (13 Aralık sabah)
@@ -1216,17 +1784,52 @@ AdminPaneli'nin "Özet" sekmesini yaz:
 - [ ] Fiyat güncelleyince program kapatıp açıldığında yeni fiyat duruyor mu? (Ödev bunu özellikle istiyor.)
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Ataberk (Ataberk Mataracı); görevim: yönetici girişi ve yönetici paneli. Benim dosyalarım: arayuz_admin.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
 AdminPaneli'nin "Odalar" sekmesini tamamla:
-1. Tablo: Oda No, Tip, Kapasite, Gecelik Fiyat.
-2. Tablonun altında dört kutu: oda no (Entry), tip (Combobox, modeller.ODA_TIPLERI, state="readonly"), kapasite, fiyat. Ekle / Güncelle / Sil / Temizle butonları.
-3. Tablodan satır seçilince kutular dolsun: self.tablo.bind("<<TreeviewSelect>>", self.oda_secildi).
-4. Ekle → self.sistem.oda_ekle(no, tip, kapasite, fiyat); Güncelle → self.sistem.oda_guncelle(...); Sil → önce askyesno, sonra self.sistem.oda_sil(no). Parametre sırasını sistem.py'den kontrol et.
-5. Hatalar (aynı numaralı oda, aktif rezervasyonlu oda silme, sayı yerine yazı) OtelHatasi olarak yakalanıp hata_goster(e) ile gösterilsin. Kontrolleri sen yazma, OtelSistemi yapıyor.
-6. Her işlemden sonra self.yenile().
-Sonunda fiyat güncellemenin program kapatılıp açılınca kalıcı olduğunu nasıl test edeceğimi yaz.
+1. Üstte oda tablosu: Oda No, Tip, Kapasite, Gecelik Fiyat ("1.500 TL"), ve bugün dolu mu (doluluk'tan "Dolu"/"Boş").
+2. Altında form: Oda No (Entry), Tip (Combobox, ODA_TIPLERI, state="readonly"), Kapasite (Spinbox 1-10), Gecelik Fiyat (Entry). Butonlar: Ekle, Güncelle, Sil, Temizle.
+3. Tablodan satır seçilince (<<TreeviewSelect>>, metot adı oda_secildi) form o odanın bilgileriyle dolsun ve Oda No kutusu güncelleme sırasında kilitlensin (state="disabled"); Temizle ile açılsın.
+4. Ekle → self.sistem.oda_ekle(no, tip, kapasite, fiyat); Güncelle → self.sistem.oda_guncelle(no, tip, kapasite, fiyat); Sil → önce askyesno("Oda silinsin mi?"), sonra self.sistem.oda_sil(no). Kontrolleri (aynı numara, aktif rezervasyonlu oda, sayı yerine yazı, negatif fiyat) OtelSistemi yapıyor; sen sadece try/except ile hata_goster(e).
+5. Başarılı her işlemden sonra yeşil kısa bir bilgi yazısı ("105 numaralı oda güncellendi"), form temizlensin ve self.yenile() (tüm sekmeler güncellensin).
+arayuz_admin.py'nin TAMAMINI ver. "Nasıl denerim" kısmında fiyat güncellemesinin program kapatılıp açılınca kaldığını nasıl test edeceğimi de yaz.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_admin.py ---
+<arayuz_admin.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 3.5 Rezervasyon yönetimi (13 Aralık öğleden sonra)
@@ -1238,16 +1841,55 @@ Sonunda fiyat güncellemenin program kapatılıp açılınca kalıcı olduğunu 
 - [ ] İptal: `askyesno` → `rezervasyon_iptal(...)` → `self.yenile()`.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Ataberk (Ataberk Mataracı); görevim: yönetici girişi ve yönetici paneli. Benim dosyalarım: arayuz_admin.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
 AdminPaneli'nin "Rezervasyonlar" sekmesini yaz:
-1. Tablo sütunları: Rez No, Müşteri, Oda, Giriş, Çıkış, Kişi, Toplam, Durum. İptal edilenler gri görünsün (Treeview tag).
-2. Arama kutusu: her tuşta (<KeyRelease>) self.sistem.rezervasyon_ara(metin) ile tablo filtrelensin.
-3. "Detay" butonu: seçili rezervasyonun tüm bilgileri (müşteri, telefon, oda tipi, gece, ücret, durum) messagebox.showinfo ile.
-4. "Güncelle": seçili rezervasyon için oda, giriş, çıkış, kişi kutuları dolsun, kaydedince self.sistem.rezervasyon_guncelle(...). Çakışma kontrolünü OtelSistemi yapıyor, sadece hatayı göster.
-5. "İptal": askyesno → self.sistem.rezervasyon_iptal(no) → self.yenile().
-Seçim yapılmadan butona basılırsa uyarı ver.
+1. Üstte arama kutusu ("Rez no, ad, telefon ya da oda no ile ara") ve durum filtresi (Combobox: Tümü / Aktif / İptal). Her tuşta (<KeyRelease>) self.sistem.rezervasyon_ara(metin) ile tablo filtrelensin.
+2. Tablo: Rez No, Müşteri, Telefon, Oda, Giriş, Çıkış, Gece, Kişi, Toplam, Durum. İptal edilenler gri ve üstü çizili gibi görünsün (tag ile gri yazı). Tarihler tarih_yaz ile.
+3. Butonlar: Detay, Güncelle, İptal Et. Seçim yoksa uyarı.
+ - Detay: tüm bilgiler (oda tipi, gecelik fiyat, gece, indirim varsa) düzgün bir messagebox.showinfo ya da Toplevel'de.
+ - Güncelle: bir Toplevel pencere açılsın; Oda No (Combobox, tüm odalar), Giriş, Çıkış, Kişi kutuları mevcut değerlerle dolu; Kaydet → self.sistem.rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi). Çakışma kontrolünü OtelSistemi yapıyor, hatayı göster. Başarılıysa yeni toplamı bildir, pencereyi kapat.
+ - İptal Et: sadece aktiflerde; askyesno → self.sistem.rezervasyon_iptal(no).
+4. Her işlemden sonra self.yenile().
+5. Tablonun altında "Toplam 8 rezervasyon · 6 aktif · 2 iptal" bilgi satırı.
+arayuz_admin.py'nin TAMAMINI ver.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_admin.py ---
+<arayuz_admin.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 3.6 Müşteri listesi
@@ -1256,14 +1898,51 @@ Seçim yapılmadan butona basılırsa uyarı ver.
 - [ ] Arama: ad, telefon, rez no ya da oda no içinde geçen satırlar kalsın (liste üzerinde basit bir `if metin in ...` filtresi yeterli).
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Ataberk (Ataberk Mataracı); görevim: yönetici girişi ve yönetici paneli. Benim dosyalarım: arayuz_admin.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
 AdminPaneli'nin "Müşteriler" sekmesini yaz:
-- self.sistem.musterileri_getir() listesindeki sözlükleri tabloya bas: Ad, Soyad, Telefon, Rez No, Oda, Giriş, Çıkış.
-- Üstte arama kutusu: ad, soyad, telefon, rez no ya da oda no içinde aranan metin geçen satırlar kalsın (basit liste filtresi, büyük/küçük harf duyarsız).
-- Altta "Toplam X müşteri" yazısı.
-Sözlük anahtarlarını sistem.py'deki musterileri_getir'den kontrol et.
+1. self.sistem.musterileri_getir() sözlüklerini tabloya bas: Ad, Soyad, Telefon, Rez No, Oda, Giriş, Çıkış, Durum (giris/cikis date ise tarih_yaz ile).
+2. Üstte arama kutusu: ad, soyad, telefon, rez no ya da oda no içinde aranan metin geçen satırlar kalsın (büyük/küçük harf duyarsız, Türkçe İ/ı için casefold kullan). "Sadece şu an oteldekiler" Checkbutton'ı: işaretliyse giriş <= bugün < çıkış ve durum aktif olanlar.
+3. Kolon başlığına tıklayınca o kolona göre sıralansın (tekrar tıklayınca ters).
+4. Altta "Toplam X kayıt, Y farklı müşteri (telefona göre)" yazısı.
+arayuz_admin.py'nin TAMAMINI ver.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_admin.py ---
+<arayuz_admin.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 3.7 Doluluk ekranı
@@ -1273,15 +1952,51 @@ Sözlük anahtarlarını sistem.py'deki musterileri_getir'den kontrol et.
 - [ ] Altta büyük yazıyla: "12 odadan 9'u dolu, doluluk oranı %75".
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Ataberk (Ataberk Mataracı); görevim: yönetici girişi ve yönetici paneli. Benim dosyalarım: arayuz_admin.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
 AdminPaneli'nin "Doluluk" sekmesini yaz:
-- Tarih kutusu (GG.AA.YYYY, varsayılan bugün) + "Göster" butonu.
-- sonuc = self.sistem.doluluk(tarih) → iki tablo yan yana: Dolu Odalar (oda no, tip, müşteri adı, çıkış tarihi) ve Boş Odalar (oda no, tip, fiyat).
-- Altta büyük yazıyla: "12 odadan 9'u dolu, doluluk oranı %75".
-- Hatalı tarihte TarihHatasi uyarısı.
-doluluk() sözlüğünün anahtarlarını sistem.py'den kontrol et, uydurma.
+1. Üstte tarih kutusu (GG.AA.YYYY, varsayılan bugün), "Göster", "Bugün", "◀ Önceki gün", "Sonraki gün ▶" butonları.
+2. sonuc = self.sistem.doluluk(tarih) → yan yana iki tablo: "Dolu Odalar" (Oda No, Tip, Müşteri (rez.musteri.tam_ad), Telefon, Çıkış tarihi) ve "Boş Odalar" (Oda No, Tip, Kapasite, Fiyat). Başlıklarda sayı: "Dolu Odalar (9)".
+3. Altta büyük yazıyla "12 odadan 9'u dolu, doluluk oranı %75" ve ttk.Progressbar. Oran %80 üstüyse yazı turuncu.
+4. Hatalı tarihte TarihHatasi hata_goster ile gösterilsin.
+arayuz_admin.py'nin TAMAMINI ver.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_admin.py ---
+<arayuz_admin.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 3.8 Ek özellik: Matplotlib doluluk grafiği (sadece temel her şey çalışınca)
@@ -1324,15 +2039,51 @@ def doluluk_grafigi_ciz(ebeveyn, sistem, gun_sayisi=14):
 - [ ] Yeni rezervasyondan sonra grafik güncelleniyor (eski tuvali `destroy()` edip yeniden çiz).
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-Ek özelliğim: admin panelinin "Grafik" sekmesinde önümüzdeki 14 günün doluluk oranını gösteren Matplotlib çubuk grafiği.
-- Matplotlib import'u try/except ImportError içinde olsun; kurulu değilse sekmede "Grafik için: pip install matplotlib" yazsın, program çökmesin.
-- Grafik ayrı pencerede değil, FigureCanvasTkAgg ile sekmenin içinde çizilsin (plt.show kullanma).
-- Her gün için self.sistem.doluluk(gun)["oran"]; x ekseni "15.12" gibi kısa tarih, y ekseni 0-100 %. Çubuklar stil.py'deki deniz mavisi, %80 üstü portakal turuncusu.
-- doluluk_grafigi_ciz(cerceve, sistem) fonksiyonu olsun; yenile() çağrılınca eski tuval destroy() edilip yeniden çizilsin.
-Sunumda anlatabilmem için kodun her bloğunu kısaca açıkla.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Ataberk (Ataberk Mataracı); görevim: yönetici girişi ve yönetici paneli. Benim dosyalarım: arayuz_admin.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+Ek özelliğim: "Grafik" sekmesinde Matplotlib ile doluluk grafiği.
+1. Dosyanın başında: try: import matplotlib; matplotlib.use("TkAgg"); from matplotlib.figure import Figure; from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg; MATPLOTLIB_VAR = True / except ImportError: MATPLOTLIB_VAR = False. Kurulu değilse sekmede "Grafik için: pip install matplotlib" yazsın, program çökmesin.
+2. Modül seviyesinde doluluk_grafigi_ciz(cerceve, sistem, gun_sayisi=14) fonksiyonu: bugünden itibaren her gün için sistem.doluluk(gun)["oran"]; çubuk grafik, x ekseni "15.12" gibi kısa tarih, y ekseni 0-100 "%", başlık "Önümüzdeki 14 günün doluluk oranı". Çubuklar deniz mavisi, %80 ve üstü portakal; her çubuğun üstünde yüzde yazsın. plt.show KULLANMA; Figure + FigureCanvasTkAgg ile çerçevenin içine çiz, canvas'ı döndür.
+3. Sekmede "7 gün / 14 gün / 30 gün" seçimi (Radiobutton) ve "Yenile" butonu. Yanına ikinci küçük grafik: oda tiplerine göre aktif rezervasyon sayısı (pasta grafik).
+4. _grafik_yenile(): eski canvas'ı get_tk_widget().destroy() ile silip yeniden çizsin; self.yenile() çağrılınca grafik de güncellensin.
+arayuz_admin.py'nin TAMAMINI ver. Sunumda anlatmam için grafik kodunun her bloğunu kısaca açıkla ve "pip install matplotlib" kurulumunu Windows için adım adım yaz.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_admin.py ---
+<arayuz_admin.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 3.9 Sık hatalar
@@ -1342,12 +2093,52 @@ Sunumda anlatabilmem için kodun her bloğunu kısaca açıkla.
 - Matplotlib penceresi ayrı açılıyor → `plt.show()` değil, yukarıdaki gibi `FigureCanvasTkAgg` kullan.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-Admin panelimde şu hata var / şöyle davranıyor: <HATAYI VE NE OLDUĞUNU YAZ>
-İlgili kod aşağıda. Nedenini açıkla ve düzeltilmiş kodu ver. Kontrol et: Treeview doldurulmadan önce temizleniyor mu (delete(*get_children())), Combobox readonly mi, Matplotlib plt.show ile ayrı pencere mi açıyor, sekmeler arası yenile() çağrılıyor mu.
-<KODU YAPIŞTIR>
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Ataberk (Ataberk Mataracı); görevim: yönetici girişi ve yönetici paneli. Benim dosyalarım: arayuz_admin.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+Yönetici tarafının son kontrolünü ve cilasını yap:
+1. Dosyamda şu hataları ara ve düzelt: temizlenmeden doldurulan Treeview (satır ikilenmesi), readonly olmayan Combobox, plt.show ile ayrı pencere açılması, command=self.metot() (parantezli), aynı Frame içinde pack+grid, yakalanmayan hatalar, kodda sabit yazılmış sayılar, sekmeler arası yenile() eksikliği, kullanılmayan import'lar.
+2. Tüm akışı zihinde test et: yanlış şifre, boş şifre, doğru giriş → özet → oda ekle (aynı numara, yazı ile fiyat) → güncelle → aktif rezervasyonlu oda sil → rezervasyon ara, güncelle (çakışan tarih), iptal → müşteriler araması → doluluk (hatalı tarih) → grafik → çıkış → tekrar giriş (kutular boş mu). Her birinde program kapanmadan anlaşılır mesaj çıkıyor mu?
+3. Görsel cila: boşluklar tutarlı, pencere küçülünce düzen bozulmuyor, tüm yazılar Türkçe.
+arayuz_admin.py'nin TAMAMINI ver ve neyi neden değiştirdiğini madde madde yaz.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_admin.py ---
+<arayuz_admin.py içeriğini buraya yapıştır>
+--- arayuz_ana.py ---
+<arayuz_ana.py içeriğini buraya yapıştır>
+--- stil.py ---
+<stil.py içeriğini buraya yapıştır>
 ```
 
 ### 3.10 Rapor ve sunum (13 Aralık akşam)
@@ -1359,14 +2150,50 @@ Admin panelimde şu hata var / şöyle davranıyor: <HATAYI VE NE OLDUĞUNU YAZ>
 - [ ] Sunumda kendi slaytların ve kapanış.
 
 
-**🤖 Yapay zekaya yaz** (önce aşağıdaki "Başlangıç promptu"nu verdiysen bunu kopyala-yapıştır):
+**🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
 
 ```text
-Proje raporunun yönetici tarafı bölümlerini ve sunum slaytlarımı hazırlıyorum. Kodu biliyorsun. Şunları yaz:
-1. Yönetici gereksinim analizi: yöneticinin yapabildiği her işlem, karşıladığı ödev gereksinimi, hangi sekme ve OtelSistemi metodu (tablo halinde).
-2. İki akış şeması için draw.io'da çizeceğim adımlar: yönetici giriş kontrolü ve tarih çakışması kontrolü (Rezervasyon.cakisiyor_mu ve OtelSistemi.oda_musait_mi'ye göre). Kutu tiplerini (oval, dikdörtgen, baklava) ve hata oklarını belirt.
-3. Giriş, özet, odalar, rezervasyonlar, müşteriler, doluluk, grafik ekranları ile yanlış şifre ve aktif rezervasyonlu oda silme uyarılarının altına 2-3 cümlelik açıklamalar.
-4. Sunum için 4-5 slaytlık içerik ve konuşma notları: admin paneli turu, doluluk ve gelir, Matplotlib grafiği (ek özelliğim), kapanış slaytı. Her slayt için 3-4 madde ve 30 saniyelik konuşma metni.
+Sen deneyimli bir Python ve Tkinter geliştiricisisin. Bu işi baştan sona SEN yapacaksın: ben sadece verdiğin kodu dosyaya yapıştırıp çalıştıracağım. Yarım kod, "buraya kendin ekle", "..." ya da "geri kalanı aynı" YAZMA.
+
+PROJE: Üniversite "Bilgisayar Programlama 2" dersi için 3 kişilik ekip olarak "Mini Otel Rezervasyon Sistemi" yazıyoruz. Otel Antalya'da. Ben Ataberk (Ataberk Mataracı); görevim: yönetici girişi ve yönetici paneli. Benim dosyalarım: arayuz_admin.py.
+
+PROJENİN YAPISI (bunlar hazır ve çalışıyor, isimlerini değiştirme):
+- Python 3.12+, sadece Tkinter (ttk dahil) ve standart kütüphane. Tek istisna: admin panelinde isteğe bağlı Matplotlib. Pillow, customtkinter vb. KULLANMA.
+- Veriler data/ klasöründe JSON (odalar.json, rezervasyonlar.json, admin.json). Dosyalara sadece veri.py içindeki JsonDeposu dokunur.
+- Tüm iş mantığı sistem.py içindeki OtelSistemi sınıfında. Metotları: odalari_getir(tip=None), oda_bul(oda_no), oda_ekle(oda_no, tip, kapasite, fiyat), oda_guncelle(oda_no, tip, kapasite, fiyat), oda_sil(oda_no), uygun_odalari_bul(giris, cikis, kisi, tip=None), ucret_hesapla(oda_no, giris, cikis) -> (gece, ara_toplam, indirim, toplam), rezervasyon_olustur(ad, soyad, telefon, oda_no, giris, cikis, kisi), rezervasyon_bul(rez_no), rezervasyon_iptal(rez_no), rezervasyon_guncelle(rez_no, oda_no, giris, cikis, kisi), rezervasyon_ara(metin), admin_giris(kullanici, sifre) -> bool, musterileri_getir() -> sözlük listesi (ad, soyad, telefon, rez_no, oda_no, giris, cikis, durum), doluluk(tarih) -> {"dolu": [(oda, rez)], "bos": [oda], "oran": yüzde}, istatistikler() -> {toplam_oda, toplam_rezervasyon, aktif, iptal, musteri_sayisi, gelir, en_cok_tercih_edilen_tip}.
+- modeller.py: Oda (oda_no, tip, kapasite, fiyat), Musteri (ad, soyad, telefon, tam_ad), Rezervasyon (rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum, gece, aktif_mi, cakisiyor_mu), ODA_TIPLERI, tarih_coz(metin), tarih_yaz(gun). Tarihler arayüzde GG.AA.YYYY metni, içeride date.
+- hatalar.py: OtelHatasi ve alt sınıfları (GecersizGirisHatasi, TarihHatasi, KayitBulunamadiHatasi, VeriHatasi...). OtelSistemi hatalı her durumda bunlardan birini fırlatır.
+- arayuz_ana.py: Uygulama(tk.Tk) penceresi (sayfa_ekle, goster("ana" / "musteri" / "admin_giris" / "admin")), BasePanel(tk.Frame) (self.uygulama, self.sistem, yenile(), buton(ebeveyn, yazi, komut)), AnaEkran, hata_goster(hata) fonksiyonu.
+- stil.py: OTEL_ADI, RENKLER (deniz #0E7490, kum #FAF3E3, portakal #F28C28, lacivert #1E293B, yazi, beyaz), FONTLAR (baslik, alt_baslik, normal).
+- 12 oda: 101-103 Tek Kişilik, 104-106 Çift Kişilik, 201-204 Aile Odası, 301 ve 1905 Suit. Rezervasyon no ANT-1001 biçiminde. 7+ gece %10 indirim. Admin: admin / antalya07.
+
+KURALLAR:
+1. Mevcut sınıf, metot ve değişken isimlerini değiştirme; ekip aynı isimlerle çalışıyor.
+2. Sadece benim dosyamı yaz. OtelSistemi'nde olmayan bir şey gerekirse onu uydurma; cevabın sonunda "Salim'den iste:" başlığıyla ne gerektiğini yaz.
+3. Arayüz hesap yapmaz, her şeyi self.sistem üzerinden çağırır. Hiçbir sayı kodda sabit yazılmaz.
+4. Program hiçbir hatalı girişte kapanmamalı: try/except ile yakala, hata_goster(e) ile göster.
+5. Dosya yolu gerekirse Path(__file__).resolve().parent ile kur, sabit yol (C:\Users\...) yazma.
+6. Aynı Frame içinde pack ve grid karıştırma. command=self.metot (parantezsiz). Görselleri self ile sakla. Treeview'i doldurmadan önce temizle.
+7. Kod OOP olsun (not kriteri): her ekran sınıf, her bölüm ayrı metot. Türkçe değişken isimleri, kısa Türkçe yorumlar, öğrenci kodu gibi sade.
+
+YAPILACAK İŞ:
+Proje raporunun yönetici tarafı bölümlerini ve sunum slaytlarımı YAZ (Word'e yapıştırılacak düzende, akademik ama anlaşılır Türkçe):
+1. Yönetici gereksinim analizi tablosu: İşlem | Karşıladığı ödev gereksinimi | Sekme | Kullanılan OtelSistemi metodu.
+2. İki akış şemasını draw.io'da çizebileceğim şekilde adım adım tarif et: yönetici giriş kontrolü (hatalı deneme sayacı dahil) ve tarih çakışması kontrolü (Rezervasyon.cakisiyor_mu ve OtelSistemi.oda_musait_mi mantığına göre). Kutu tiplerini (oval, dikdörtgen, baklava, paralelkenar) ve Evet/Hayır oklarını yaz. Mermaid flowchart kodunu da ver.
+3. Ekran görüntüsü açıklamaları: giriş ekranı, yanlış şifre uyarısı, özet, odalar (ekle/güncelle/sil), aktif rezervasyonlu oda silme uyarısı, rezervasyonlar (arama, güncelleme penceresi, iptal), müşteriler, doluluk, grafik. Her biri için "[Şekil X: ...]" ve 2-3 cümle.
+4. Sunum: 5 slaytlık içerik (başlık + 3-4 madde) ve her slayt için 30-40 saniyelik konuşma metni: yönetici girişi ve güvenlik, özet ve gelir, oda ve rezervasyon yönetimi, doluluk, Matplotlib grafiği (ek özelliğim) + kapanış slaytı (teşekkür, ekip). Canlı demo sırasını da yaz.
+
+CEVABIN ŞEKLİ:
+1. Önce ne yaptığını 3-4 cümleyle anlat.
+2. Sonra değiştirdiğin dosyanın TAMAMINI tek kod bloğunda ver (import'lar dahil, ben dosyanın içini silip bunu yapıştıracağım). Birden fazla dosya değiştiyse her birini ayrı blokta, başında dosya adıyla ver. (Bu iş rapor ya da açıklama ise kod yerine istenen metnin tamamını ver.)
+3. Sonra "Nasıl denerim" başlığıyla adım adım test listesi yaz (ne tıklayınca ne görmeliyim, hatalı giriş denemeleri dahil).
+4. En sonda sunumda hocanın bu kısımla ilgili sorabileceği 3 soru ve kısa cevaplarını yaz.
+
+DOSYALARIM (güncel halleri aşağıda):
+--- arayuz_admin.py ---
+<arayuz_admin.py içeriğini buraya yapıştır>
+--- sistem.py ---
+<sistem.py içeriğini buraya yapıştır>
 ```
 
 ## Rapor ve sunum
