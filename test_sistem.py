@@ -159,6 +159,13 @@ doluluk = dene("Doluluk (12. gün)", BASARILI, sistem.doluluk, gun(12))
 kontrol("12 odadan 2'si dolu = %16.7", doluluk is not None and doluluk["oran"] == 16.7 and
         len(doluluk["dolu"]) == 2, doluluk and doluluk["oran"])
 dene("Doluluk, hatalı tarih", TarihHatasi, sistem.doluluk, "32.13.2026")
+ornek = next(r for r in sistem.rezervasyonlar if r.aktif_mi)
+hareket = dene("Günlük giriş/çıkış listesi", BASARILI, sistem.gunluk_hareketler, ornek.giris)
+kontrol("Giriş günü rezervasyon 'girenler'de", hareket is not None and ornek in hareket["girisler"],
+        hareket and [r.rez_no for r in hareket["girisler"]])
+hareket = sistem.gunluk_hareketler(ornek.cikis)
+kontrol("Çıkış günü rezervasyon 'çıkanlar'da", ornek in hareket["cikislar"],
+        [r.rez_no for r in hareket["cikislar"]])
 ist = dene("İstatistikler", BASARILI, sistem.istatistikler)
 if ist:
     gelir = sum(r.toplam for r in sistem.rezervasyonlar if r.aktif_mi)

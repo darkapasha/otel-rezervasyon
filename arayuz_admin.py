@@ -1,9 +1,22 @@
 # Yönetici giriş ekranı (AdminGiris) ve yönetici paneli (AdminPaneli) bu dosyada yer alır.
+from datetime import date, timedelta
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
 from arayuz_ana import BasePanel, hata_goster
-from stil import FONTLAR, OTEL_ADI, RENKLER, ModernGiris
+from hatalar import GecersizGirisHatasi, OtelHatasi
+from modeller import ODA_TIPLERI, tarih_coz, tarih_yaz
+from stil import FONTLAR, OTEL_ADI, RENKLER, ModernGiris, ModernSayac, ModernSecici
+
+# Ek özellik: Matplotlib kurulu değilse program yine çalışır, sadece Grafik bölümü uyarı gösterir.
+try:
+    import matplotlib
+    matplotlib.use("TkAgg")
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+    MATPLOTLIB_VAR = True
+except ImportError:
+    MATPLOTLIB_VAR = False
 
 
 class AdminGiris(BasePanel):
@@ -134,27 +147,765 @@ class AdminGiris(BasePanel):
         if self.sistem.admin_giris(self.kullanici.get(), self.sifre.get()):
             self.uygulama.goster("admin", yon="sol")
         else:
-            hata_goster(ValueError("Kullanıcı adı ya da şifre hatalı."))
+            hata_goster(GecersizGirisHatasi("Kullanıcı adı ya da şifre hatalı."))
+            self.sifre.delete(0, tk.END)
+
+
+def _tip_sayilari(sistem):
+    """Oda tiplerine göre aktif rezervasyon sayısı: {"Suit": 3, ...}"""
+    sayilar = {}
+    for rez in sistem.rezervasyon_ara(""):
+        if not rez.aktif_mi:
+            continue
+        try:
+            tip = sistem.oda_bul(rez.oda_no).tip
+        except OtelHatasi:          # oda silinmişse o rezervasyonu atla
+            continue
+        sayilar[tip] = sayilar.get(tip, 0) + 1
+    return sayilar
+
+
+def doluluk_grafigi_ciz(cerceve, sistem, gun_sayisi=14):
+    """Solda önümüzdeki günlerin doluluk çubuk grafiği, sağda oda tiplerine göre pasta grafik çizer."""
+    bugun = date.today()
+    gunler = [bugun + timedelta(days=i) for i in range(gun_sayisi)]
+    oranlar = [sistem.doluluk(gun)["oran"] for gun in gunler]
+    etiketler = [gun.strftime("%d.%m") for gun in gunler]
+    renkler = [RENKLER["kirmizi"] if oran >= 80 else RENKLER["deniz"] for oran in oranlar]
+
+    sekil = Figure(figsize=(8.6, 4.6), dpi=100)
+    sekil.patch.set_facecolor(RENKLER["beyaz"])
+    cubuk_ekseni = sekil.add_axes([0.07, 0.16, 0.56, 0.74])
+    pasta_ekseni = sekil.add_axes([0.68, 0.12, 0.30, 0.78])
+
+    cubuklar = cubuk_ekseni.bar(etiketler, oranlar, color=renkler)
+    cubuk_ekseni.set_ylim(0, 110)
+    cubuk_ekseni.set_ylabel("Doluluk (%)")
+    cubuk_ekseni.set_title(f"Önümüzdeki {gun_sayisi} günün doluluk oranı", fontsize=11)
+    cubuk_ekseni.spines[["top", "right"]].set_visible(False)
+    cubuk_ekseni.tick_params(axis="x", labelrotation=60, labelsize=7 if gun_sayisi > 14 else 8)
+    if gun_sayisi <= 14:            # 30 günde yazılar üst üste binmesin
+        for cubuk, oran in zip(cubuklar, oranlar):
+            cubuk_ekseni.text(cubuk.get_x() + cubuk.get_width() / 2, oran + 2, f"%{oran:g}",
+                              ha="center", fontsize=7)
+
+    tipler = _tip_sayilari(sistem)
+    if tipler:
+        pasta_ekseni.pie(list(tipler.values()), labels=list(tipler.keys()), autopct="%1.0f%%",
+                         colors=[RENKLER["deniz"], RENKLER["portakal"], RENKLER["yesil"], RENKLER["kirmizi"]],
+                         textprops={"fontsize": 8}, startangle=90)
+    else:
+        pasta_ekseni.text(0.5, 0.5, "Aktif rezervasyon yok", ha="center", va="center")
+        pasta_ekseni.axis("off")
+    pasta_ekseni.set_title("Oda tipine göre rezervasyon", fontsize=11)
+
+    tuval = FigureCanvasTkAgg(sekil, master=cerceve)
+    tuval.draw()
+    tuval.get_tk_widget().pack(fill="both", expand=True)
+    return tuval
 
 
 class AdminPaneli(BasePanel):
+    """Yönetici dashboard'u: solda koyu menü, sağda seçilen bölümün içeriği."""
+
+    # (menüde görünen ad, sayfayı kuran metot adı)
+    BOLUMLER = (
+        ("Özet", "_ozet_sekmesi"),
+        ("Odalar", "_odalar_sekmesi"),
+        ("Rezervasyonlar", "_rezervasyonlar_sekmesi"),
+        ("Müşteriler", "_musteriler_sekmesi"),
+        ("Doluluk", "_doluluk_sekmesi"),
+        ("Gelir ve İstatistik", "_gelir_sekmesi"),
+        ("Grafik", "_grafik_sekmesi"),
+    )
+
+    DURUMLAR = {"Aktif": "aktif", "İptal": "iptal"}     # filtre kutusu -> kayıttaki durum
+
     def __init__(self, uygulama, sistem):
         super().__init__(uygulama, sistem)
-        ust = tk.Frame(self, bg=RENKLER["lacivert"])
-        ust.pack(fill="x")
-        tk.Label(ust, text="Yönetim", font=FONTLAR["alt_baslik"], bg=RENKLER["lacivert"],
-                 fg=RENKLER["beyaz"]).pack(side="left", padx=12, pady=8)
-        self.buton(ust, "Çıkış", lambda: uygulama.goster("ana", yon="sag")).pack(side="right", padx=8, pady=6)
-        sekmeler = ttk.Notebook(self)
-        sekmeler.pack(fill="both", expand=True, padx=10, pady=10)
-        self.odalar_sekmesi = tk.Frame(sekmeler)
-        sekmeler.add(self.odalar_sekmesi, text="Odalar")
-        self.tablo = ttk.Treeview(self.odalar_sekmesi, columns=("no", "tip", "kap", "fiyat"), show="headings")
-        for kolon, baslik in zip(("no", "tip", "kap", "fiyat"), ("Oda No", "Tip", "Kapasite", "Gecelik (TL)")):
-            self.tablo.heading(kolon, text=baslik)
-        self.tablo.pack(fill="both", expand=True)
+        self._tablo_stilini_kur()
+        self.menu_butonlari = []
+        self.sayfalar = []
+        self.aktif_bolum = 0
+        self.grafik_tuvalleri = []
+        self.musteri_siralama = ("giris", False)     # (kolon, ters mi)
+
+        self._ust_cubuk()
+        govde = tk.Frame(self, bg=RENKLER["kum"])
+        govde.pack(fill="both", expand=True)
+        self._yan_menu(govde)
+        self.icerik = tk.Frame(govde, bg=RENKLER["kum"])
+        self.icerik.pack(side="left", fill="both", expand=True, padx=16, pady=12)
+
+        # Her bölüm kendi metodunda kurulur; getattr ile listedeki metot adı çağrılır
+        for _ad, metot_adi in self.BOLUMLER:
+            sayfa = tk.Frame(self.icerik, bg=RENKLER["kum"])
+            sayfa.place(relx=0, rely=0, relwidth=1, relheight=1)
+            self.sayfalar.append(sayfa)
+            getattr(self, metot_adi)(sayfa)
+        self.bolum_sec(0)
+
+    # ================================================================ genel yapı
+    def _tablo_stilini_kur(self):
+        """Admin tabloları müşteri tablosundan biraz daha sık satırlı olsun (daha çok kayıt sığsın)."""
+        stil = ttk.Style(self)
+        stil.configure("Yonetim.Treeview", rowheight=28, font=FONTLAR["normal"])
+        stil.configure("Yonetim.Treeview.Heading", background=RENKLER["lacivert"],
+                       foreground=RENKLER["beyaz"], font=FONTLAR["kalin"], padding=(6, 7))
+        stil.map("Yonetim.Treeview.Heading", background=[("active", RENKLER["deniz_koyu"])])
+        stil.configure("Yonetim.Horizontal.TProgressbar", troughcolor=RENKLER["gri_acik"],
+                       background=RENKLER["deniz"], thickness=18)
+
+    def _ust_cubuk(self):
+        """En üstte koyu şerit: solda panel adı, sağda Çıkış butonu."""
+        bar = tk.Frame(self, bg=RENKLER["lacivert"], padx=20, pady=11)
+        bar.pack(fill="x")
+        tk.Label(bar, text="YÖNETİM PANELİ", font=FONTLAR["baslik"], bg=RENKLER["lacivert"],
+                 fg=RENKLER["beyaz"]).pack(side="left")
+        tk.Label(bar, text=f"  ·  {OTEL_ADI}", font=FONTLAR["normal"], bg=RENKLER["lacivert"],
+                 fg=RENKLER["gri_kenar"]).pack(side="left", pady=(6, 0))
+        self.buton(bar, "ÇIKIŞ", self.cikis_yap, renk=RENKLER["kirmizi"],
+                   hover_renk=RENKLER["kirmizi_koyu"]).pack(side="right")
+
+    def _yan_menu(self, ebeveyn):
+        """Solda koyu dikey menü: müşteri panelinden görsel olarak ayrılsın diye dashboard düzeni."""
+        menu = tk.Frame(ebeveyn, bg=RENKLER["yazi"], width=200)
+        menu.pack(side="left", fill="y")
+        menu.pack_propagate(False)
+        tk.Label(menu, text="MENÜ", font=FONTLAR["kucuk"], bg=RENKLER["yazi"],
+                 fg=RENKLER["soluk_yazi"], anchor="w").pack(fill="x", padx=20, pady=(18, 6))
+        for indeks, (ad, _metot) in enumerate(self.BOLUMLER):
+            btn = tk.Label(menu, text=ad, font=FONTLAR["kalin"], bg=RENKLER["yazi"],
+                           fg=RENKLER["gri_kenar"], anchor="w", padx=20, pady=10, cursor="hand2")
+            btn.pack(fill="x")
+            btn.bind("<Button-1>", lambda _e, i=indeks: self.bolum_sec(i))
+            btn.bind("<Enter>", lambda _e, i=indeks: self._menu_hover(i, True))
+            btn.bind("<Leave>", lambda _e, i=indeks: self._menu_hover(i, False))
+            self.menu_butonlari.append(btn)
+        tk.Label(menu, text="admin olarak giriş yapıldı", font=FONTLAR["kucuk"], bg=RENKLER["yazi"],
+                 fg=RENKLER["soluk_yazi"]).pack(side="bottom", pady=14)
+
+    def _menu_hover(self, indeks, uzerinde):
+        if indeks != self.aktif_bolum:
+            self.menu_butonlari[indeks].configure(bg=RENKLER["lacivert"] if uzerinde else RENKLER["yazi"])
+
+    def bolum_sec(self, indeks):
+        """Menüden seçilen bölümü öne getirir ve menüde vurgular."""
+        self.aktif_bolum = indeks
+        for i, btn in enumerate(self.menu_butonlari):
+            secili = i == indeks
+            btn.configure(bg=RENKLER["portakal"] if secili else RENKLER["yazi"],
+                          fg=RENKLER["beyaz"] if secili else RENKLER["gri_kenar"])
+        self.sayfalar[indeks].tkraise()
+        if self.BOLUMLER[indeks][0] == "Grafik":
+            self._grafik_yenile()
+
+    def cikis_yap(self):
+        if messagebox.askyesno("Çıkış", "Yönetici panelinden çıkılsın mı?"):
+            self.bolum_sec(0)
+            self.uygulama.goster("ana", yon="sag")
 
     def yenile(self):
-        self.tablo.delete(*self.tablo.get_children())
-        for oda in self.sistem.odalari_getir():
-            self.tablo.insert("", "end", values=(oda.oda_no, oda.tip, oda.kapasite, f"{oda.fiyat:.0f}"))
+        """Panel her açıldığında ya da veri değişince tüm bölümler güncellenir."""
+        self._ozet_yenile()
+        self._odalar_yenile()
+        self._rezervasyonlar_yenile()
+        self._musteriler_yenile()
+        self._doluluk_yenile()
+        self._gelir_yenile()
+        if self.BOLUMLER[self.aktif_bolum][0] == "Grafik":
+            self._grafik_yenile()
+
+    # ================================================================ ortak yardımcılar
+    def baslik(self, ebeveyn, yazi, aciklama=""):
+        tk.Label(ebeveyn, text=yazi, font=FONTLAR["alt_baslik"], bg=RENKLER["kum"],
+                 fg=RENKLER["yazi"], anchor="w").pack(fill="x")
+        if aciklama:
+            tk.Label(ebeveyn, text=aciklama, font=FONTLAR["kucuk"], bg=RENKLER["kum"],
+                     fg=RENKLER["soluk_yazi"], anchor="w").pack(fill="x", pady=(0, 8))
+
+    def kart(self, ebeveyn, **ayar):
+        return tk.Frame(ebeveyn, bg=RENKLER["kart"], highlightbackground=RENKLER["gri_kenar"],
+                        highlightthickness=1, **ayar)
+
+    def tablo_olustur(self, ebeveyn, kolonlar, basliklar, genislikler, yukseklik=10):
+        """Kaydırma çubuklu Treeview kurar ve döndürür. Bütün admin tabloları bunu kullanır."""
+        cerceve = tk.Frame(ebeveyn, bg=RENKLER["beyaz"], highlightbackground=RENKLER["gri_kenar"],
+                           highlightthickness=1)
+        tablo = ttk.Treeview(cerceve, columns=kolonlar, show="headings", height=yukseklik,
+                             style="Yonetim.Treeview", selectmode="browse")
+        for kolon, baslik, genislik in zip(kolonlar, basliklar, genislikler):
+            tablo.heading(kolon, text=baslik)
+            tablo.column(kolon, width=genislik, minwidth=40, anchor="center")
+        tablo.tag_configure("cift", background=RENKLER["gri_acik"])
+        tablo.tag_configure("iptal", foreground="#9AA5B1")
+        kaydirma = ttk.Scrollbar(cerceve, orient="vertical", command=tablo.yview)
+        tablo.configure(yscrollcommand=kaydirma.set)
+        tablo.pack(side="left", fill="both", expand=True)
+        kaydirma.pack(side="right", fill="y")
+        cerceve.tablo = tablo
+        return cerceve
+
+    @staticmethod
+    def tabloyu_temizle(tablo):
+        tablo.delete(*tablo.get_children())
+
+    @staticmethod
+    def satir_etiketi(sira, ek=()):
+        """Zebra görünüm için çift satırlara 'cift' etiketi verir."""
+        return tuple(ek) + (("cift",) if sira % 2 else ())
+
+    @staticmethod
+    def durum_yazisi(durum):
+        """'iptal' -> 'İptal' (Python'un capitalize'ı Türkçe İ harfini bilmez)."""
+        return {"aktif": "Aktif", "iptal": "İptal"}.get(durum, durum)
+
+    @staticmethod
+    def para(tutar):
+        """45000.0 -> '45.000 TL'"""
+        return f"{tutar:,.0f} TL".replace(",", ".")
+
+    def bilgi_yaz(self, etiket, metin, hata=False):
+        """Formların altındaki kısa yeşil (ya da kırmızı) bilgi yazısı."""
+        etiket.configure(text=metin, fg=RENKLER["kirmizi"] if hata else RENKLER["yesil"])
+
+    def secili_deger(self, tablo, uyari):
+        """Tabloda seçili satırın ilk kolonunu döndürür; seçim yoksa uyarı gösterip None döner."""
+        secim = tablo.selection()
+        if not secim:
+            messagebox.showinfo("Seçim yok", uyari)
+            return None
+        return tablo.item(secim[0], "values")[0]
+
+    def islem_yap(self, fonksiyon, *args):
+        """OtelSistemi çağrısını hataya karşı korur. Başarılıysa sonucu, hata varsa None döner."""
+        try:
+            return fonksiyon(*args)
+        except OtelHatasi as hata:
+            hata_goster(hata)
+            return None
+
+    # ================================================================ 1) ÖZET
+    def _ozet_sekmesi(self, sayfa):
+        self.baslik(sayfa, "Genel Durum", "Bütün değerler oda ve rezervasyon kayıtlarından anlık hesaplanır.")
+        izgara = tk.Frame(sayfa, bg=RENKLER["kum"])
+        izgara.pack(fill="x")
+        self.ozet_kartlari = {}
+        kartlar = (("toplam_oda", "TOPLAM ODA", RENKLER["deniz"]),
+                   ("aktif", "AKTİF REZERVASYON", RENKLER["yesil"]),
+                   ("iptal", "İPTAL EDİLEN", RENKLER["kirmizi"]),
+                   ("musteri_sayisi", "MÜŞTERİ SAYISI", RENKLER["deniz"]),
+                   ("gelir", "TOPLAM GELİR", RENKLER["portakal_koyu"]),
+                   ("en_cok_tercih_edilen_tip", "EN ÇOK TERCİH EDİLEN TİP", RENKLER["lacivert"]))
+        for sira, (anahtar, yazi, renk) in enumerate(kartlar):
+            kutu = self.kart(izgara, padx=16, pady=10)
+            kutu.grid(row=sira // 3, column=sira % 3, sticky="nsew", padx=6, pady=6)
+            tk.Label(kutu, text=yazi, font=FONTLAR["kucuk"], bg=RENKLER["kart"],
+                     fg=RENKLER["soluk_yazi"], anchor="w").pack(fill="x")
+            deger = tk.Label(kutu, text="-", font=(FONTLAR["baslik"][0], 22, "bold"),
+                             bg=RENKLER["kart"], fg=renk, anchor="w")
+            deger.pack(fill="x")
+            self.ozet_kartlari[anahtar] = deger
+        for sutun in range(3):
+            izgara.columnconfigure(sutun, weight=1)
+
+        # Bugünün doluluğu ve günlük hareketler
+        serit = self.kart(sayfa, padx=16, pady=10)
+        serit.pack(fill="x", padx=6, pady=(6, 10))
+        self.ozet_doluluk = tk.Label(serit, text="", font=FONTLAR["kalin"], bg=RENKLER["kart"],
+                                     fg=RENKLER["yazi"], anchor="w")
+        self.ozet_doluluk.pack(fill="x")
+        self.ozet_cubuk = ttk.Progressbar(serit, maximum=100, style="Yonetim.Horizontal.TProgressbar")
+        self.ozet_cubuk.pack(fill="x", pady=6)
+        self.ozet_hareket = tk.Label(serit, text="", font=FONTLAR["normal"], bg=RENKLER["kart"],
+                                     fg=RENKLER["soluk_yazi"], anchor="w")
+        self.ozet_hareket.pack(fill="x")
+
+        tk.Label(sayfa, text="Son 5 rezervasyon", font=FONTLAR["kalin"], bg=RENKLER["kum"],
+                 fg=RENKLER["yazi"], anchor="w").pack(fill="x", padx=6)
+        kutu = self.tablo_olustur(sayfa, ("no", "musteri", "oda", "giris", "cikis", "durum"),
+                                  ("Rez No", "Müşteri", "Oda", "Giriş", "Çıkış", "Durum"),
+                                  (100, 200, 70, 110, 110, 90), yukseklik=5)
+        kutu.pack(fill="both", expand=True, padx=6, pady=(4, 0))
+        self.son_tablo = kutu.tablo
+
+    def _ozet_yenile(self):
+        ist = self.sistem.istatistikler()
+        for anahtar, etiket in self.ozet_kartlari.items():
+            deger = ist[anahtar]
+            etiket.configure(text=self.para(deger) if anahtar == "gelir" else str(deger))
+        bugun = date.today()
+        dol = self.sistem.doluluk(bugun)
+        self.ozet_doluluk.configure(
+            text=f"Bugün ({tarih_yaz(bugun)}): {ist['toplam_oda']} odadan {len(dol['dolu'])} dolu, "
+                 f"{len(dol['bos'])} boş  ·  doluluk %{dol['oran']:g}")
+        self.ozet_cubuk["value"] = dol["oran"]
+        hareket = self.sistem.gunluk_hareketler(bugun)
+        self.ozet_hareket.configure(
+            text=f"Bugün giriş yapacak: {len(hareket['girisler'])}   ·   "
+                 f"Bugün çıkış yapacak: {len(hareket['cikislar'])}")
+        self.tabloyu_temizle(self.son_tablo)
+        sonlar = self.sistem.rezervasyon_ara("")[-5:][::-1]
+        for sira, rez in enumerate(sonlar):
+            self.son_tablo.insert("", "end", tags=self.satir_etiketi(sira, () if rez.aktif_mi else ("iptal",)),
+                                  values=(rez.rez_no, rez.musteri.tam_ad, rez.oda_no, tarih_yaz(rez.giris),
+                                          tarih_yaz(rez.cikis), self.durum_yazisi(rez.durum)))
+
+    # ================================================================ 2) ODALAR
+    def _odalar_sekmesi(self, sayfa):
+        self.baslik(sayfa, "Oda Yönetimi", "Tablodan oda seçince bilgileri forma gelir. "
+                                          "Oda numarası güncellemede değiştirilemez.")
+        kutu = self.tablo_olustur(sayfa, ("no", "tip", "kap", "fiyat", "durum"),
+                                  ("Oda No", "Tip", "Kapasite", "Gecelik Fiyat", "Bugün"),
+                                  (90, 180, 90, 140, 100), yukseklik=9)
+        kutu.pack(fill="both", expand=True)
+        self.oda_tablosu = kutu.tablo
+        self.oda_tablosu.tag_configure("dolu", foreground=RENKLER["kirmizi"])
+        self.oda_tablosu.bind("<<TreeviewSelect>>", self.oda_secildi)
+
+        form = self.kart(sayfa, padx=14, pady=10)
+        form.pack(fill="x", pady=(10, 0))
+        alanlar = tk.Frame(form, bg=RENKLER["kart"])
+        alanlar.pack(fill="x")
+        for sutun, yazi in enumerate(("Oda No", "Oda Tipi", "Kapasite", "Gecelik Fiyat (TL)")):
+            tk.Label(alanlar, text=yazi, font=FONTLAR["kalin"], bg=RENKLER["kart"],
+                     fg=RENKLER["yazi"]).grid(row=0, column=sutun, sticky="w", padx=6)
+        self.oda_no_kutu = ModernGiris(alanlar, width=10)
+        self.oda_no_kutu.grid(row=1, column=0, padx=6, pady=4, sticky="w")
+        self.oda_tip_secici = ModernSecici(alanlar, ODA_TIPLERI, genislik=14)
+        self.oda_tip_secici.grid(row=1, column=1, padx=6, pady=4, sticky="w")
+        self.oda_kapasite = ModernSayac(alanlar, min_deger=1, max_deger=10, baslangic=2)
+        self.oda_kapasite.grid(row=1, column=2, padx=6, pady=4, sticky="w")
+        self.oda_fiyat_kutu = ModernGiris(alanlar, width=12)
+        self.oda_fiyat_kutu.grid(row=1, column=3, padx=6, pady=4, sticky="w")
+
+        butonlar = tk.Frame(form, bg=RENKLER["kart"])
+        butonlar.pack(fill="x", pady=(8, 0))
+        self.buton(butonlar, "EKLE", self.oda_ekle).pack(side="left", padx=(6, 6))
+        self.buton(butonlar, "GÜNCELLE", self.oda_guncelle, renk=RENKLER["deniz"]).pack(side="left", padx=6)
+        self.buton(butonlar, "SİL", self.oda_sil, renk=RENKLER["kirmizi"]).pack(side="left", padx=6)
+        self.buton(butonlar, "TEMİZLE", self.oda_formu_temizle, renk=RENKLER["soluk_yazi"],
+                   hover_renk=RENKLER["yazi"]).pack(side="left", padx=6)
+        self.oda_bilgi = tk.Label(butonlar, text="", font=FONTLAR["kalin"], bg=RENKLER["kart"])
+        self.oda_bilgi.pack(side="left", padx=12)
+
+    def _odalar_yenile(self):
+        self.tabloyu_temizle(self.oda_tablosu)
+        dolu_odalar = {oda.oda_no for oda, _rez in self.sistem.doluluk(date.today())["dolu"]}
+        for sira, oda in enumerate(self.sistem.odalari_getir()):
+            dolu = oda.oda_no in dolu_odalar
+            self.oda_tablosu.insert("", "end", tags=self.satir_etiketi(sira, ("dolu",) if dolu else ()),
+                                    values=(oda.oda_no, oda.tip, oda.kapasite, self.para(oda.fiyat),
+                                            "Dolu" if dolu else "Boş"))
+
+    def oda_secildi(self, _olay=None):
+        secim = self.oda_tablosu.selection()
+        if not secim:
+            return
+        oda = self.islem_yap(self.sistem.oda_bul, self.oda_tablosu.item(secim[0], "values")[0])
+        if oda is None:
+            return
+        self.oda_formu_temizle(secimi_kaldir=False)
+        self.oda_no_kutu.insert(0, str(oda.oda_no))
+        self.oda_no_kutu.kutu.configure(state="disabled")      # güncellemede numara değişmesin
+        self.oda_tip_secici.current(ODA_TIPLERI.index(oda.tip))
+        self.oda_kapasite.delete(0, tk.END)
+        self.oda_kapasite.insert(0, str(oda.kapasite))
+        self.oda_fiyat_kutu.insert(0, f"{oda.fiyat:g}")
+
+    def oda_formu_temizle(self, secimi_kaldir=True):
+        self.oda_no_kutu.kutu.configure(state="normal")
+        self.oda_no_kutu.delete(0, tk.END)
+        self.oda_fiyat_kutu.delete(0, tk.END)
+        self.oda_kapasite.delete(0, tk.END)
+        self.oda_kapasite.insert(0, "2")
+        self.oda_tip_secici.current(0)
+        if secimi_kaldir:
+            self.oda_tablosu.selection_remove(*self.oda_tablosu.selection())
+            self.oda_bilgi.configure(text="")
+
+    def _oda_form_degerleri(self):
+        return (self.oda_no_kutu.get(), self.oda_tip_secici.get(), self.oda_kapasite.get(),
+                self.oda_fiyat_kutu.get().replace(",", "."))
+
+    def oda_ekle(self):
+        oda = self.islem_yap(self.sistem.oda_ekle, *self._oda_form_degerleri())
+        if oda:
+            self.oda_formu_temizle()
+            self.yenile()
+            self.bilgi_yaz(self.oda_bilgi, f"{oda.oda_no} numaralı oda eklendi.")
+
+    def oda_guncelle(self):
+        if not self.oda_tablosu.selection():
+            messagebox.showinfo("Seçim yok", "Güncellemek için tablodan bir oda seçin.")
+            return
+        oda = self.islem_yap(self.sistem.oda_guncelle, *self._oda_form_degerleri())
+        if oda:
+            self.oda_formu_temizle()
+            self.yenile()
+            self.bilgi_yaz(self.oda_bilgi, f"{oda.oda_no} numaralı oda güncellendi.")
+
+    def oda_sil(self):
+        oda_no = self.secili_deger(self.oda_tablosu, "Silmek için tablodan bir oda seçin.")
+        if oda_no is None or not messagebox.askyesno("Oda silinsin mi?", f"{oda_no} numaralı oda silinsin mi?"):
+            return
+        try:
+            self.sistem.oda_sil(oda_no)
+        except OtelHatasi as hata:
+            hata_goster(hata)
+            return
+        self.oda_formu_temizle()
+        self.yenile()
+        self.bilgi_yaz(self.oda_bilgi, f"{oda_no} numaralı oda silindi.")
+
+    # ================================================================ 3) REZERVASYONLAR
+    def _rezervasyonlar_sekmesi(self, sayfa):
+        self.baslik(sayfa, "Rezervasyon Yönetimi", "Rez no, ad, telefon ya da oda no yazarak arayın.")
+        ust = tk.Frame(sayfa, bg=RENKLER["kum"])
+        ust.pack(fill="x", pady=(0, 8))
+        self.rez_arama = ModernGiris(ust, width=34)
+        self.rez_arama.pack(side="left")
+        self.rez_arama.bind("<KeyRelease>", lambda _e: self._rezervasyonlar_yenile())
+        tk.Label(ust, text="Durum", font=FONTLAR["kalin"], bg=RENKLER["kum"],
+                 fg=RENKLER["yazi"]).pack(side="left", padx=(16, 6))
+        self.rez_durum = ttk.Combobox(ust, values=("Tümü", "Aktif", "İptal"), state="readonly", width=8)
+        self.rez_durum.current(0)
+        self.rez_durum.pack(side="left")
+        self.rez_durum.bind("<<ComboboxSelected>>", lambda _e: self._rezervasyonlar_yenile())
+
+        kolonlar = ("no", "musteri", "tel", "oda", "giris", "cikis", "gece", "kisi", "toplam", "durum")
+        kutu = self.tablo_olustur(sayfa, kolonlar,
+                                  ("Rez No", "Müşteri", "Telefon", "Oda", "Giriş", "Çıkış", "Gece", "Kişi",
+                                   "Toplam", "Durum"),
+                                  (85, 140, 105, 55, 90, 90, 50, 45, 95, 60), yukseklik=11)
+        kutu.pack(fill="both", expand=True)
+        self.rez_tablosu = kutu.tablo
+        self.rez_tablosu.bind("<Double-1>", lambda _e: self.rezervasyon_detay())
+
+        alt = tk.Frame(sayfa, bg=RENKLER["kum"])
+        alt.pack(fill="x", pady=(8, 0))
+        self.rez_ozet = tk.Label(alt, text="", font=FONTLAR["normal"], bg=RENKLER["kum"],
+                                 fg=RENKLER["soluk_yazi"])
+        self.rez_ozet.pack(side="left")
+        self.buton(alt, "İPTAL ET", self.rezervasyon_iptal, renk=RENKLER["kirmizi"]).pack(side="right", padx=4)
+        self.buton(alt, "GÜNCELLE", self.rezervasyon_guncelle_penceresi,
+                   renk=RENKLER["deniz"]).pack(side="right", padx=4)
+        self.buton(alt, "DETAY", self.rezervasyon_detay).pack(side="right", padx=4)
+
+    def _rezervasyonlar_yenile(self):
+        durum = self.rez_durum.get()
+        hepsi = self.sistem.rezervasyon_ara("")
+        bulunan = [r for r in self.sistem.rezervasyon_ara(self.rez_arama.get())
+                   if durum == "Tümü" or r.durum == self.DURUMLAR[durum]]
+        self.tabloyu_temizle(self.rez_tablosu)
+        for sira, rez in enumerate(bulunan):
+            self.rez_tablosu.insert(
+                "", "end", tags=self.satir_etiketi(sira, () if rez.aktif_mi else ("iptal",)),
+                values=(rez.rez_no, rez.musteri.tam_ad, rez.musteri.telefon, rez.oda_no, tarih_yaz(rez.giris),
+                        tarih_yaz(rez.cikis), rez.gece, rez.kisi, self.para(rez.toplam), self.durum_yazisi(rez.durum)))
+        aktif = sum(r.aktif_mi for r in hepsi)
+        self.rez_ozet.configure(text=f"Listelenen {len(bulunan)}  ·  Toplam {len(hepsi)} rezervasyon  ·  "
+                                     f"{aktif} aktif  ·  {len(hepsi) - aktif} iptal")
+
+    def _secili_rezervasyon(self):
+        rez_no = self.secili_deger(self.rez_tablosu, "Önce tablodan bir rezervasyon seçin.")
+        return None if rez_no is None else self.islem_yap(self.sistem.rezervasyon_bul, rez_no)
+
+    def rezervasyon_detay(self):
+        rez = self._secili_rezervasyon()
+        if rez is None:
+            return
+        try:
+            oda = self.sistem.oda_bul(rez.oda_no)
+            oda_bilgi, fiyat = f"{oda.oda_no} ({oda.tip}, {oda.kapasite} kişilik)", self.para(oda.fiyat)
+            _gece, ara_toplam, indirim, _toplam = self.sistem.ucret_hesapla(rez.oda_no, rez.giris, rez.cikis)
+        except OtelHatasi:
+            oda_bilgi, fiyat, ara_toplam, indirim = f"{rez.oda_no} (silinmiş oda)", "-", rez.toplam, 0
+        satirlar = (("Rezervasyon No", rez.rez_no), ("Durum", self.durum_yazisi(rez.durum)),
+                    ("Müşteri", rez.musteri.tam_ad), ("Telefon", rez.musteri.telefon),
+                    ("Oda", oda_bilgi), ("Gecelik Fiyat", fiyat),
+                    ("Giriş", tarih_yaz(rez.giris)), ("Çıkış", tarih_yaz(rez.cikis)),
+                    ("Gece", rez.gece), ("Kişi", rez.kisi), ("Ara Toplam", self.para(ara_toplam)),
+                    ("İndirim", self.para(indirim) if indirim else "Yok"), ("Toplam Ücret", self.para(rez.toplam)))
+        pencere = self._kucuk_pencere(f"Rezervasyon {rez.rez_no}")
+        govde = tk.Frame(pencere, bg=RENKLER["beyaz"], padx=24, pady=18)
+        govde.pack(fill="both", expand=True)
+        for sira, (baslik, deger) in enumerate(satirlar):
+            tk.Label(govde, text=baslik, font=FONTLAR["normal"], bg=RENKLER["beyaz"],
+                     fg=RENKLER["soluk_yazi"], anchor="w").grid(row=sira, column=0, sticky="w", pady=2)
+            tk.Label(govde, text=deger, font=FONTLAR["kalin"], bg=RENKLER["beyaz"],
+                     fg=RENKLER["yazi"], anchor="w").grid(row=sira, column=1, sticky="w", padx=(18, 0), pady=2)
+        self.buton(govde, "KAPAT", pencere.destroy).grid(row=len(satirlar), column=0, columnspan=2, pady=(14, 0))
+
+    def _kucuk_pencere(self, baslik):
+        """Detay/güncelleme için ana pencerenin üstünde açılan küçük pencere (Toplevel)."""
+        pencere = tk.Toplevel(self)
+        pencere.title(baslik)
+        pencere.configure(bg=RENKLER["beyaz"])
+        pencere.resizable(False, False)
+        pencere.transient(self.winfo_toplevel())
+        ana = self.winfo_toplevel()             # küçük pencere ana pencerenin ortasında açılsın
+        pencere.geometry(f"+{ana.winfo_rootx() + 330}+{ana.winfo_rooty() + 120}")
+        pencere.grab_set()                     # pencere kapanmadan arkadaki ekrana tıklanmasın
+        return pencere
+
+    def rezervasyon_guncelle_penceresi(self):
+        rez = self._secili_rezervasyon()
+        if rez is None:
+            return
+        if not rez.aktif_mi:
+            messagebox.showinfo("Güncellenemez", "İptal edilmiş rezervasyon güncellenemez.")
+            return
+        pencere = self._kucuk_pencere(f"{rez.rez_no} güncelle")
+        govde = tk.Frame(pencere, bg=RENKLER["beyaz"], padx=24, pady=18)
+        govde.pack(fill="both", expand=True)
+        tk.Label(govde, text=f"{rez.rez_no}  ·  {rez.musteri.tam_ad}", font=FONTLAR["alt_baslik"],
+                 bg=RENKLER["beyaz"], fg=RENKLER["yazi"]).grid(row=0, column=0, columnspan=2, sticky="w",
+                                                               pady=(0, 10))
+        oda_listesi = [str(o.oda_no) for o in self.sistem.odalari_getir()]
+        oda_secici = ttk.Combobox(govde, values=oda_listesi, state="readonly", width=12)
+        oda_secici.set(str(rez.oda_no))
+        giris, cikis = ModernGiris(govde, width=14), ModernGiris(govde, width=14)
+        giris.insert(0, tarih_yaz(rez.giris))
+        cikis.insert(0, tarih_yaz(rez.cikis))
+        kisi = ModernSayac(govde, min_deger=1, max_deger=10, baslangic=rez.kisi)
+        for sira, (yazi, kutu) in enumerate((("Oda No", oda_secici), ("Giriş (GG.AA.YYYY)", giris),
+                                             ("Çıkış (GG.AA.YYYY)", cikis), ("Kişi Sayısı", kisi)), start=1):
+            tk.Label(govde, text=yazi, font=FONTLAR["kalin"], bg=RENKLER["beyaz"],
+                     fg=RENKLER["yazi"]).grid(row=sira, column=0, sticky="w", pady=5)
+            kutu.grid(row=sira, column=1, sticky="w", padx=(14, 0), pady=5)
+
+        def kaydet():
+            yeni = self.islem_yap(self.sistem.rezervasyon_guncelle, rez.rez_no, oda_secici.get(),
+                                  giris.get(), cikis.get(), kisi.get())
+            if yeni:
+                pencere.destroy()
+                self.yenile()
+                messagebox.showinfo("Güncellendi", f"{yeni.rez_no} güncellendi.\nOda {yeni.oda_no}, "
+                                                   f"{yeni.gece} gece, yeni toplam {self.para(yeni.toplam)}.")
+
+        alt = tk.Frame(govde, bg=RENKLER["beyaz"])
+        alt.grid(row=5, column=0, columnspan=2, pady=(14, 0))
+        self.buton(alt, "KAYDET", kaydet).pack(side="left", padx=4)
+        self.buton(alt, "VAZGEÇ", pencere.destroy, renk=RENKLER["soluk_yazi"],
+                   hover_renk=RENKLER["yazi"]).pack(side="left", padx=4)
+
+    def rezervasyon_iptal(self):
+        rez = self._secili_rezervasyon()
+        if rez is None:
+            return
+        if not rez.aktif_mi:
+            messagebox.showinfo("Zaten iptal", "Bu rezervasyon zaten iptal edilmiş.")
+            return
+        if messagebox.askyesno("İptal", f"{rez.rez_no} ({rez.musteri.tam_ad}) iptal edilsin mi?"):
+            if self.islem_yap(self.sistem.rezervasyon_iptal, rez.rez_no):
+                self.yenile()
+                messagebox.showinfo("İptal edildi", f"{rez.rez_no} iptal edildi. Oda bu tarihlerde yeniden boş.")
+
+    # ================================================================ 4) MÜŞTERİLER
+    def _musteriler_sekmesi(self, sayfa):
+        self.baslik(sayfa, "Müşteriler", "Rezervasyon yapmış müşteriler. Kolon başlığına tıklayarak sıralayın.")
+        ust = tk.Frame(sayfa, bg=RENKLER["kum"])
+        ust.pack(fill="x", pady=(0, 8))
+        self.musteri_arama = ModernGiris(ust, width=34)
+        self.musteri_arama.pack(side="left")
+        self.musteri_arama.bind("<KeyRelease>", lambda _e: self._musteriler_yenile())
+        self.sadece_oteldekiler = tk.BooleanVar(value=False)
+        tk.Checkbutton(ust, text="Sadece şu an oteldekiler", variable=self.sadece_oteldekiler,
+                       command=self._musteriler_yenile, font=FONTLAR["normal"], bg=RENKLER["kum"],
+                       activebackground=RENKLER["kum"], fg=RENKLER["yazi"]).pack(side="left", padx=16)
+
+        self.musteri_kolonlari = ("ad", "soyad", "telefon", "rez_no", "oda_no", "giris", "cikis", "durum")
+        basliklar = ("Ad", "Soyad", "Telefon", "Rez No", "Oda", "Giriş", "Çıkış", "Durum")
+        kutu = self.tablo_olustur(sayfa, self.musteri_kolonlari, basliklar,
+                                  (110, 110, 115, 90, 60, 95, 95, 70), yukseklik=12)
+        kutu.pack(fill="both", expand=True)
+        self.musteri_tablosu = kutu.tablo
+        for kolon, baslik in zip(self.musteri_kolonlari, basliklar):
+            self.musteri_tablosu.heading(kolon, text=baslik, command=lambda k=kolon: self.musteri_sirala(k))
+        self.musteri_ozet = tk.Label(sayfa, text="", font=FONTLAR["normal"], bg=RENKLER["kum"],
+                                     fg=RENKLER["soluk_yazi"], anchor="w")
+        self.musteri_ozet.pack(fill="x", pady=(8, 0))
+
+    def musteri_sirala(self, kolon):
+        """Aynı kolona ikinci tıklamada sıralama ters döner."""
+        eski_kolon, ters = self.musteri_siralama
+        self.musteri_siralama = (kolon, not ters if kolon == eski_kolon else False)
+        self._musteriler_yenile()
+
+    def _musteriler_yenile(self):
+        aranan = self.musteri_arama.get().strip().casefold()
+        bugun = date.today()
+        satirlar = []
+        for m in self.sistem.musterileri_getir():
+            metin = f"{m['ad']} {m['soyad']} {m['telefon']} {m['rez_no']} {m['oda_no']}".casefold()
+            if aranan and aranan not in metin:
+                continue
+            if self.sadece_oteldekiler.get() and not (m["durum"] == "aktif" and m["giris"] <= bugun < m["cikis"]):
+                continue
+            satirlar.append(m)
+        kolon, ters = self.musteri_siralama
+        satirlar.sort(key=lambda m: m[kolon] if not isinstance(m[kolon], str) else m[kolon].casefold(),
+                      reverse=ters)
+        self.tabloyu_temizle(self.musteri_tablosu)
+        for sira, m in enumerate(satirlar):
+            self.musteri_tablosu.insert(
+                "", "end", tags=self.satir_etiketi(sira, () if m["durum"] == "aktif" else ("iptal",)),
+                values=(m["ad"], m["soyad"], m["telefon"], m["rez_no"], m["oda_no"], tarih_yaz(m["giris"]),
+                        tarih_yaz(m["cikis"]), self.durum_yazisi(m["durum"])))
+        farkli = len({m["telefon"] for m in satirlar})
+        self.musteri_ozet.configure(text=f"Toplam {len(satirlar)} kayıt, {farkli} farklı müşteri (telefona göre)")
+
+    # ================================================================ 5) DOLULUK
+    def _doluluk_sekmesi(self, sayfa):
+        self.baslik(sayfa, "Doluluk Durumu", "Bir tarih seçin: o gece hangi odalar dolu, kimler otelde?")
+        ust = tk.Frame(sayfa, bg=RENKLER["kum"])
+        ust.pack(fill="x", pady=(0, 8))
+        self.buton(ust, "◀ ÖNCEKİ GÜN", lambda: self.gun_kaydir(-1), renk=RENKLER["deniz"]).pack(side="left")
+        self.doluluk_tarih = ModernGiris(ust, width=12)
+        self.doluluk_tarih.pack(side="left", padx=8)
+        self.doluluk_tarih.insert(0, tarih_yaz(date.today()))
+        self.doluluk_tarih.bind("<Return>", lambda _e: self._doluluk_yenile())
+        self.buton(ust, "SONRAKİ GÜN ▶", lambda: self.gun_kaydir(1), renk=RENKLER["deniz"]).pack(side="left")
+        self.buton(ust, "GÖSTER", self._doluluk_yenile).pack(side="left", padx=(14, 6))
+        self.buton(ust, "BUGÜN", self.bugune_don, renk=RENKLER["soluk_yazi"],
+                   hover_renk=RENKLER["yazi"]).pack(side="left")
+
+        tablolar = tk.Frame(sayfa, bg=RENKLER["kum"])
+        tablolar.pack(fill="both", expand=True)
+        sol, sag = tk.Frame(tablolar, bg=RENKLER["kum"]), tk.Frame(tablolar, bg=RENKLER["kum"])
+        sol.pack(side="left", fill="both", expand=True, padx=(0, 6))
+        sag.pack(side="left", fill="both", expand=True, padx=(6, 0))
+        self.dolu_baslik = tk.Label(sol, text="Dolu Odalar", font=FONTLAR["kalin"], bg=RENKLER["kum"],
+                                    fg=RENKLER["kirmizi"], anchor="w")
+        self.dolu_baslik.pack(fill="x")
+        kutu = self.tablo_olustur(sol, ("oda", "tip", "musteri", "tel", "cikis"),
+                                  ("Oda", "Tip", "Müşteri", "Telefon", "Çıkış"), (50, 95, 120, 100, 85))
+        kutu.pack(fill="both", expand=True)
+        self.dolu_tablo = kutu.tablo
+        self.bos_baslik = tk.Label(sag, text="Boş Odalar", font=FONTLAR["kalin"], bg=RENKLER["kum"],
+                                   fg=RENKLER["yesil"], anchor="w")
+        self.bos_baslik.pack(fill="x")
+        kutu = self.tablo_olustur(sag, ("oda", "tip", "kap", "fiyat"),
+                                  ("Oda", "Tip", "Kapasite", "Fiyat"), (55, 110, 70, 90))
+        kutu.pack(fill="both", expand=True)
+        self.bos_tablo = kutu.tablo
+
+        alt = self.kart(sayfa, padx=16, pady=10)
+        alt.pack(fill="x", pady=(10, 0))
+        self.doluluk_yazi = tk.Label(alt, text="", font=FONTLAR["alt_baslik"], bg=RENKLER["kart"], anchor="w")
+        self.doluluk_yazi.pack(fill="x")
+        self.doluluk_cubuk = ttk.Progressbar(alt, maximum=100, style="Yonetim.Horizontal.TProgressbar")
+        self.doluluk_cubuk.pack(fill="x", pady=(6, 0))
+
+    def gun_kaydir(self, fark):
+        try:
+            gun = tarih_coz(self.doluluk_tarih.get()) + timedelta(days=fark)
+        except OtelHatasi as hata:
+            hata_goster(hata)
+            return
+        self.doluluk_tarih.delete(0, tk.END)
+        self.doluluk_tarih.insert(0, tarih_yaz(gun))
+        self._doluluk_yenile()
+
+    def bugune_don(self):
+        self.doluluk_tarih.delete(0, tk.END)
+        self.doluluk_tarih.insert(0, tarih_yaz(date.today()))
+        self._doluluk_yenile()
+
+    def _doluluk_yenile(self):
+        sonuc = self.islem_yap(self.sistem.doluluk, self.doluluk_tarih.get())
+        if sonuc is None:
+            return
+        self.tabloyu_temizle(self.dolu_tablo)
+        self.tabloyu_temizle(self.bos_tablo)
+        for sira, (oda, rez) in enumerate(sonuc["dolu"]):
+            self.dolu_tablo.insert("", "end", tags=self.satir_etiketi(sira),
+                                   values=(oda.oda_no, oda.tip, rez.musteri.tam_ad, rez.musteri.telefon,
+                                           tarih_yaz(rez.cikis)))
+        for sira, oda in enumerate(sonuc["bos"]):
+            self.bos_tablo.insert("", "end", tags=self.satir_etiketi(sira),
+                                  values=(oda.oda_no, oda.tip, oda.kapasite, self.para(oda.fiyat)))
+        toplam = len(sonuc["dolu"]) + len(sonuc["bos"])
+        self.dolu_baslik.configure(text=f"Dolu Odalar ({len(sonuc['dolu'])})")
+        self.bos_baslik.configure(text=f"Boş Odalar ({len(sonuc['bos'])})")
+        self.doluluk_yazi.configure(
+            text=f"{toplam} odadan {len(sonuc['dolu'])} tanesi dolu, doluluk oranı %{sonuc['oran']:g}",
+            fg=RENKLER["kirmizi"] if sonuc["oran"] >= 80 else RENKLER["yazi"])
+        self.doluluk_cubuk["value"] = sonuc["oran"]
+
+    # ================================================================ 6) GELİR VE İSTATİSTİK
+    def _gelir_sekmesi(self, sayfa):
+        self.baslik(sayfa, "Gelir ve İstatistik", "İptal edilen rezervasyonlar gelire dahil edilmez.")
+        izgara = tk.Frame(sayfa, bg=RENKLER["kum"])
+        izgara.pack(fill="x")
+        self.gelir_kartlari = {}
+        kartlar = (("toplam_rezervasyon", "TOPLAM REZERVASYON"), ("aktif", "AKTİF"), ("iptal", "İPTAL"),
+                   ("gelir", "TOPLAM GELİR"), ("en_cok_tercih_edilen_tip", "EN ÇOK TERCİH EDİLEN TİP"),
+                   ("en_cok_rezervasyon_yapilan_oda", "EN ÇOK REZERVE EDİLEN ODA"))
+        for sira, (anahtar, yazi) in enumerate(kartlar):
+            kutu = self.kart(izgara, padx=14, pady=8)
+            kutu.grid(row=sira // 3, column=sira % 3, sticky="nsew", padx=6, pady=6)
+            tk.Label(kutu, text=yazi, font=FONTLAR["kucuk"], bg=RENKLER["kart"],
+                     fg=RENKLER["soluk_yazi"], anchor="w").pack(fill="x")
+            deger = tk.Label(kutu, text="-", font=(FONTLAR["baslik"][0], 18, "bold"), bg=RENKLER["kart"],
+                             fg=RENKLER["deniz"], anchor="w")
+            deger.pack(fill="x")
+            self.gelir_kartlari[anahtar] = deger
+        for sutun in range(3):
+            izgara.columnconfigure(sutun, weight=1)
+
+        tablolar = tk.Frame(sayfa, bg=RENKLER["kum"])
+        tablolar.pack(fill="both", expand=True, pady=(8, 0))
+        sol, sag = tk.Frame(tablolar, bg=RENKLER["kum"]), tk.Frame(tablolar, bg=RENKLER["kum"])
+        sol.pack(side="left", fill="both", expand=True, padx=(6, 6))
+        sag.pack(side="left", fill="both", expand=True, padx=(6, 6))
+        tk.Label(sol, text="Oda tipine göre gelir", font=FONTLAR["kalin"], bg=RENKLER["kum"],
+                 anchor="w").pack(fill="x")
+        kutu = self.tablo_olustur(sol, ("tip", "gelir"), ("Oda Tipi", "Gelir"), (160, 140), yukseklik=6)
+        kutu.pack(fill="both", expand=True)
+        self.tip_gelir_tablosu = kutu.tablo
+        tk.Label(sag, text="Aylık gelir (giriş ayına göre)", font=FONTLAR["kalin"], bg=RENKLER["kum"],
+                 anchor="w").pack(fill="x")
+        kutu = self.tablo_olustur(sag, ("ay", "gelir"), ("Ay", "Gelir"), (140, 160), yukseklik=6)
+        kutu.pack(fill="both", expand=True)
+        self.aylik_gelir_tablosu = kutu.tablo
+
+    def _gelir_yenile(self):
+        ist = self.sistem.istatistikler()
+        for anahtar, etiket in self.gelir_kartlari.items():
+            deger = ist[anahtar]
+            etiket.configure(text=self.para(deger) if anahtar == "gelir" else str(deger))
+        for tablo, sozluk in ((self.tip_gelir_tablosu, ist["tip_gelirleri"]),
+                              (self.aylik_gelir_tablosu, ist["aylik_gelir"])):
+            self.tabloyu_temizle(tablo)
+            for sira, (ad, tutar) in enumerate(sozluk.items()):
+                tablo.insert("", "end", tags=self.satir_etiketi(sira), values=(ad, self.para(tutar)))
+
+    # ================================================================ 7) GRAFİK (ek özellik)
+    def _grafik_sekmesi(self, sayfa):
+        self.baslik(sayfa, "Doluluk Grafiği", "Ek özellik: Matplotlib ile önümüzdeki günlerin doluluk oranı.")
+        if not MATPLOTLIB_VAR:
+            tk.Label(sayfa, text="Grafik için Matplotlib gerekli:\n\npip install matplotlib",
+                     font=FONTLAR["alt_baslik"], bg=RENKLER["kum"], fg=RENKLER["soluk_yazi"]).pack(expand=True)
+            self.grafik_alani = None
+            return
+        ust = tk.Frame(sayfa, bg=RENKLER["kum"])
+        ust.pack(fill="x", pady=(0, 6))
+        self.grafik_gun = tk.IntVar(value=14)
+        for gun in (7, 14, 30):
+            tk.Radiobutton(ust, text=f"{gun} gün", variable=self.grafik_gun, value=gun,
+                           command=self._grafik_yenile, font=FONTLAR["normal"], bg=RENKLER["kum"],
+                           activebackground=RENKLER["kum"]).pack(side="left", padx=(0, 10))
+        self.buton(ust, "YENİLE", self._grafik_yenile).pack(side="left", padx=10)
+        self.grafik_alani = tk.Frame(sayfa, bg=RENKLER["beyaz"], highlightbackground=RENKLER["gri_kenar"],
+                                     highlightthickness=1)
+        self.grafik_alani.pack(fill="both", expand=True)
+
+    def _grafik_yenile(self):
+        """Eski grafikleri silip güncel verilerle yeniden çizer."""
+        if not MATPLOTLIB_VAR or self.grafik_alani is None:
+            return
+        for tuval in self.grafik_tuvalleri:
+            tuval.get_tk_widget().destroy()
+        self.grafik_tuvalleri = [doluluk_grafigi_ciz(self.grafik_alani, self.sistem, self.grafik_gun.get())]

@@ -4,7 +4,7 @@ import tkinter as tk       # Modern özel giriş kutusu, sayaç ve açılır lis
 from tkinter import ttk    # Tablo (Treeview) ve kaydırma çubuğu (Scrollbar) stil ayarları için
 
 # Otelin adını tek bir sabit değişkende tutuyoruz; ana ekran ve pencere başlığı buradan okur.
-OTEL_ADI = "Otel Adı Burada"
+OTEL_ADI = "Mavi Koy Otel"
 
 # Referans görseldeki modern geometrik stile uygun, temiz ve okunaklı yazı tipi ailesi
 YAZI_TIPI = "Century Gothic"
