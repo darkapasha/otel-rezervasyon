@@ -1,6 +1,6 @@
 # Mini Otel Rezervasyon Sistemi
 
-Antalya'daki bir otel için Python ve Tkinter ile yazılmış masaüstü rezervasyon uygulaması.
+Antalya'daki Mavi Koy Otel için Python ve Tkinter ile yazılmış masaüstü rezervasyon uygulaması.
 Bilgisayar Programlama 2 dersi proje ödevi (2026-2027).
 
 Müşteri odaları listeleyip uygun oda arayabilir, rezervasyon yapabilir, rezervasyonunu sorgulayıp iptal edebilir.
@@ -15,6 +15,11 @@ Tüm veriler `data/` klasöründeki JSON dosyalarında saklanır; program kapan�
    - Yiğit: [docs/02_Yigit_Gorevler.md](docs/02_Yigit_Gorevler.md)
    - Ataberk: [docs/03_Ataberk_Gorevler.md](docs/03_Ataberk_Gorevler.md)
 3. Yapılacaklar: [Issues](https://github.com/darkapasha/otel-rezervasyon/issues) (herkese atanmış) ve [Yapılacaklar panosu](https://github.com/users/darkapasha/projects/1) (Todo / In Progress / Done). İşe başlayınca kartı In Progress'e çekin.
+
+## Teslim dosyaları
+
+- [teslim/Proje_Raporu.docx](teslim/Proje_Raporu.docx) (PDF'i de yanında)
+- [teslim/Proje_Sunumu.pptx](teslim/Proje_Sunumu.pptx) (konuşma notlarında herkesin anlatacağı kısım ve olası hoca soruları var)
 
 ## Ekip
 
@@ -47,6 +52,8 @@ Arayüz olmadan çekirdek mantığı hızlıca test etmek için:
 ```
 python test_sistem.py
 ```
+
+Sonunda "73/73 test geçti." yazmalı.
 
 ## Yönetici girişi
 
