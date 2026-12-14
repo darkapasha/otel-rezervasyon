@@ -1,12 +1,14 @@
-# Yönetici giriş ekranı (AdminGiris) ve yönetici paneli (AdminPaneli) bu dosyada yer alır.
+# Kıvrımlı organik dalgalı modern yönetici giriş ekranı (AdminGiris) ve yönetici paneli (AdminPaneli).
 from datetime import date, timedelta
+from pathlib import Path
 import tkinter as tk
 from tkinter import messagebox, ttk
 
 from arayuz_ana import BasePanel, hata_goster
-from hatalar import GecersizGirisHatasi, OtelHatasi
+from hatalar import OtelHatasi
 from modeller import ODA_TIPLERI, tarih_coz, tarih_yaz
-from stil import FONTLAR, OTEL_ADI, RENKLER, ModernGiris, ModernSayac, ModernSecici
+from stil import (FONTLAR, OTEL_ADI, RENKLER, InlineHataKarti, ModernGiris, ModernSayac, ModernSecici,
+                  dalga_gorsel_yolu)
 
 # Ek özellik: Matplotlib kurulu değilse program yine çalışır, sadece Grafik bölümü uyarı gösterir.
 try:
@@ -18,77 +20,79 @@ try:
 except ImportError:
     MATPLOTLIB_VAR = False
 
+GORSEL_KLASORU = Path(__file__).resolve().parent / "gorseller"
+
 
 class AdminGiris(BasePanel):
-    """Referans tasarıma uygun, ortalı pastel-krem kartlı modern yönetici oturum açma ekranı."""
+    """Solda organik eğrili otel görseli paneli, sağda ferah OTURUM AÇIN formu olan modern giriş ekranı."""
 
     def __init__(self, uygulama, sistem):
         super().__init__(uygulama, sistem)
-        self._sifre_gorunur = False  # Şifreyi göster/gizle düğmesi için durum değişkeni
+        self._sifre_gorunur = False
+        self._kapak_gorsel = None
+        self._yan_dalga_gorsel = None
 
-        # Üstte diğer ekranlarla uyumlu başlık şeridi ve sağda ANA SAYFA butonu
-        self.ust_bar("YÖNETİCİ GİRİŞİ", RENKLER["lacivert"])
+        # Üstte pikselsiz anti-alias dalga PNG'li siyah-antrasit başlık çubuğu
+        self.ust_bar("YÖNETİCİ GİRİŞİ", RENKLER["lacivert"], alt_yazi="Yetkili personel yönetim portalı")
 
-        # Kartı pencerenin dikey ve yatay tam ortasına yerleştiren beyaz kapsayıcı alan
-        merkez = tk.Frame(self, bg=RENKLER["kum"])
-        merkez.pack(fill="both", expand=True)
+        # İki sütunlu modern web giriş düzeni (tam ekranda boş kalmaz)
+        govde = tk.Frame(self, bg=RENKLER["kum"])
+        govde.pack(fill="both", expand=True)
 
-        # Ortalı, ince pastel çerçeveli modern giriş kartı
-        kart = tk.Frame(
-            merkez,
-            bg=RENKLER["kart"],
-            highlightbackground=RENKLER["gri_kenar"],
-            highlightthickness=1,
-            width=450,
-        )
-        kart.place(relx=0.5, rely=0.47, anchor="center")
+        # --- SOL YARI: Sol kenara tam yaslanan, üstten ve alttan kesintisiz S-kıvrımlı panel ---
+        self.sol_tuval = tk.Canvas(govde, bg=RENKLER["kum"], highlightthickness=0, bd=0, width=540)
+        self.sol_tuval.pack(side="left", fill="y")
+        self._kapak_gorselini_yukle()
+        self.sol_tuval.bind("<Configure>", self._sol_paneli_ciz)
 
-        # Kartın üstünde referans görseldeki gibi zarif pastel-krem vurgu şeridi
-        tk.Frame(kart, bg=RENKLER["kum_koyu"], height=8).pack(fill="x")
+        # --- SAĞ YARI: Kutusuz, ferah beyaz zemin üstünde OTURUM AÇIN formu ---
+        sag_alan = tk.Frame(govde, bg=RENKLER["kum"], width=520)
+        sag_alan.pack(side="right", fill="both", expand=True)
 
-        # Kartın içindeki başlık, giriş kutuları ve buton alanı
-        icerik = tk.Frame(kart, bg=RENKLER["kart"], padx=38, pady=30)
-        icerik.pack(fill="both", expand=True)
+        form_sutunu = tk.Frame(sag_alan, bg=RENKLER["kum"], width=380)
+        form_sutunu.place(relx=0.5, rely=0.47, anchor="center", width=380)
 
-        # Referans görseldeki modern geometrik "OTURUM AÇIN" başlığı
         tk.Label(
-            icerik,
+            form_sutunu,
             text="OTURUM AÇIN",
             font=FONTLAR["buyuk_sayi"],
-            bg=RENKLER["kart"],
+            bg=RENKLER["kum"],
             fg=RENKLER["yazi"],
-        ).pack(pady=(0, 4))
+            anchor="w",
+        ).pack(fill="x", pady=(0, 4))
 
         tk.Label(
-            icerik,
+            form_sutunu,
             text=f"{OTEL_ADI} yönetim paneline erişmek için bilgilerinizi girin.",
             font=FONTLAR["kucuk"],
-            bg=RENKLER["kart"],
+            bg=RENKLER["kum"],
             fg=RENKLER["soluk_yazi"],
-        ).pack(pady=(0, 22))
+            anchor="w",
+        ).pack(fill="x", pady=(0, 22))
 
-        # --- Kullanıcı Adı Alanı ---
+        # --- Kullanıcı Adı ---
         tk.Label(
-            icerik,
+            form_sutunu,
             text="KULLANICI ADI",
             font=FONTLAR["kucuk"],
-            bg=RENKLER["kart"],
+            bg=RENKLER["kum"],
             fg=RENKLER["soluk_yazi"],
-        ).pack(anchor="w", pady=(0, 5))
+            anchor="w",
+        ).pack(fill="x", pady=(0, 5))
 
-        self.kullanici = ModernGiris(icerik, width=32)
+        self.kullanici = ModernGiris(form_sutunu, width=32)
         self.kullanici.pack(fill="x", pady=(0, 16))
         self.kullanici.bind("<Return>", lambda _e: self.giris_yap())
 
-        # --- Şifre Alanı (Sağda Göster/Gizle bağlantısı ile) ---
-        sifre_ust = tk.Frame(icerik, bg=RENKLER["kart"])
+        # --- Şifre ---
+        sifre_ust = tk.Frame(form_sutunu, bg=RENKLER["kum"])
         sifre_ust.pack(fill="x", pady=(0, 5))
 
         tk.Label(
             sifre_ust,
             text="ŞİFRE",
             font=FONTLAR["kucuk"],
-            bg=RENKLER["kart"],
+            bg=RENKLER["kum"],
             fg=RENKLER["soluk_yazi"],
         ).pack(side="left")
 
@@ -96,45 +100,120 @@ class AdminGiris(BasePanel):
             sifre_ust,
             text="Göster",
             font=FONTLAR["kucuk"],
-            bg=RENKLER["kart"],
-            fg=RENKLER["deniz"],
+            bg=RENKLER["kum"],
+            fg=RENKLER["portakal"],
             cursor="hand2",
         )
         self.sifre_goster_etiket.pack(side="right")
         self.sifre_goster_etiket.bind("<Button-1>", self._sifre_gorunurluk_degistir)
 
-        self.sifre = ModernGiris(icerik, width=32, show="•")
-        self.sifre.pack(fill="x", pady=(0, 24))
+        self.sifre = ModernGiris(form_sutunu, width=32, show="•")
+        self.sifre.pack(fill="x", pady=(0, 14))
         self.sifre.bind("<Return>", lambda _e: self.giris_yap())
 
-        # --- Tam Genişlikte Belirgin Giriş Yap Butonu ---
+        # Hatalı şifre/kullanıcı adı durumunda popup yerine burada yumuşak kırmızı kart açılır.
+        self.giris_hata = InlineHataKarti(form_sutunu)
+
+        # --- Belirgin Giriş Yap Butonu ---
         giris_btn = self.buton(
-            icerik,
+            form_sutunu,
             "GİRİŞ YAP",
             self.giris_yap,
             renk=RENKLER["portakal"],
             hover_renk=RENKLER["portakal_koyu"],
         )
-        giris_btn.configure(font=FONTLAR["alt_baslik"], pady=11)
-        giris_btn.pack(fill="x")
+        giris_btn.configure(font=FONTLAR["alt_baslik"], pady=12)
+        giris_btn.pack(fill="x", pady=(8, 0))
 
-        # Kartın en altında bilgilendirici sade not
         tk.Label(
-            icerik,
+            form_sutunu,
             text="Sadece yetkili otel personeli giriş yapabilir.",
             font=FONTLAR["kucuk"],
-            bg=RENKLER["kart"],
+            bg=RENKLER["kum"],
             fg=RENKLER["soluk_yazi"],
-        ).pack(pady=(16, 0))
+            anchor="w",
+        ).pack(fill="x", pady=(16, 0))
+
+    def _kapak_gorselini_yukle(self):
+        """Pürüzsüz S-eğrisi arka planını ve gorseller/ içindeki otel fotoğrafını yükler."""
+        dalga_yol = dalga_gorsel_yolu("dalga_yan_admin.png")
+        if dalga_yol.exists():
+            try:
+                self._yan_dalga_gorsel = tk.PhotoImage(file=str(dalga_yol))
+            except tk.TclError:
+                self._yan_dalga_gorsel = None
+
+        for aday in ("otel4.png", "otel.png", "otel2.png", "ana.png"):
+            yol = GORSEL_KLASORU / aday
+            if yol.exists():
+                try:
+                    img = tk.PhotoImage(file=str(yol))
+                    if img.width() > 420:
+                        carpan = max(1, round(img.width() / 340))
+                        img = img.subsample(carpan, carpan)
+                    self._kapak_gorsel = img
+                    return
+                except tk.TclError:
+                    continue
+
+    def _sol_paneli_ciz(self, olay):
+        """Sol panelde pikselsiz, üstten ve alttan kesintisiz S-kıvrımlı mavi arka plan ve otel fotoğrafını gösterir."""
+        w, h = olay.width, olay.height
+        self.sol_tuval.delete("all")
+        if w < 80 or h < 80:
+            return
+
+        top_y = 0
+        if self._yan_dalga_gorsel is not None:
+            img_h = self._yan_dalga_gorsel.height()
+            top_y = max(0, (h - img_h) // 2)
+            self.sol_tuval.create_image(0, top_y, anchor="nw", image=self._yan_dalga_gorsel)
+            merkez_y = top_y + img_h // 2
+        else:
+            self.sol_tuval.create_rectangle(0, 0, int(w * 0.80), h, fill=RENKLER["deniz"], outline="")
+            merkez_y = int(h * 0.46)
+
+        merkez_x = int(w * 0.42)
+
+        if self._kapak_gorsel is not None:
+            gw = self._kapak_gorsel.width()
+            gh = self._kapak_gorsel.height()
+            foto_y = merkez_y - 34
+            self.sol_tuval.create_rectangle(
+                merkez_x - gw // 2 - 7,
+                foto_y - gh // 2 - 7,
+                merkez_x + gw // 2 + 7,
+                foto_y + gh // 2 + 7,
+                fill="#FFFFFF",
+                outline="",
+            )
+            self.sol_tuval.create_image(merkez_x, foto_y, image=self._kapak_gorsel)
+            yazi_y = foto_y + gh // 2 + 34
+        else:
+            yazi_y = merkez_y
+
+        self.sol_tuval.create_text(
+            merkez_x,
+            yazi_y,
+            text=OTEL_ADI.upper(),
+            font=FONTLAR["alt_baslik"],
+            fill=RENKLER["beyaz"],
+        )
+        self.sol_tuval.create_text(
+            merkez_x,
+            yazi_y + 24,
+            text="Antalya · Oda, Rezervasyon ve Doluluk Yönetimi",
+            font=FONTLAR["kucuk"],
+            fill="#DCEAF5",
+        )
 
     def _sifre_gorunurluk_degistir(self, _olay=None):
-        """Şifre kutusundaki karakterleri gizli (•) veya açık metin olarak değiştirir."""
         self._sifre_gorunur = not self._sifre_gorunur
         self.sifre.kutu.configure(show="" if self._sifre_gorunur else "•")
         self.sifre_goster_etiket.configure(text="Gizle" if self._sifre_gorunur else "Göster")
 
     def yenile(self):
-        """Giriş ekranı her açıldığında kutuları temizler ve imleci kullanıcı adına odaklar."""
+        self.giris_hata.gizle()
         self.kullanici.delete(0, tk.END)
         self.sifre.delete(0, tk.END)
         self._sifre_gorunur = False
@@ -143,12 +222,15 @@ class AdminGiris(BasePanel):
         self.kullanici.kutu.focus_set()
 
     def giris_yap(self):
-        """Kullanıcı adı ve şifreyi sistem üzerinden doğrular; doğruysa yönetici paneline geçer."""
+        """Giriş bilgilerini doğrular; hatalıysa popup yerine saydam kırmızı kartta mesaj gösterir."""
+        self.giris_hata.gizle()
         if self.sistem.admin_giris(self.kullanici.get(), self.sifre.get()):
             self.uygulama.goster("admin", yon="sol")
         else:
-            hata_goster(GecersizGirisHatasi("Kullanıcı adı ya da şifre hatalı."))
-            self.sifre.delete(0, tk.END)
+            self.giris_hata.goster(
+                "Kullanıcı adı ya da şifre hatalı. Lütfen bilgilerinizi kontrol edip tekrar deneyin.",
+                baslik="Oturum Açılamadı",
+            )
 
 
 def _tip_sayilari(sistem):

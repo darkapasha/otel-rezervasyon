@@ -1,22 +1,31 @@
 # Ana pencere, yönlü kaymalı sayfa geçişleri, ortak panel sınıfı (BasePanel)
-# ve slayt animasyonlu + kademeli (gradual) çerçeve renkli karşılama ekranı (AnaEkran) bu dosyadadır.
+# ve tam ekran web sitesi düzeninde tasarlanmış AnaEkran bu dosyadadır.
 from pathlib import Path          # Dosya yollarını işletim sisteminden bağımsız (sabit yol yazmadan) kurmak için
 import re                         # otel.png, otel2.png ... otel7.png dosyalarını doğal sıraya dizmek için
 import tkinter as tk              # Standart Tkinter arayüz bileşenleri
-from tkinter import messagebox    # Uyarı ve hata pencereleri göstermek için
+from tkinter import messagebox, ttk  # Genel uyarı penceresi ve modern kaydırma çubuğu için
 
 from hatalar import OtelHatasi    # Kendi tanımladığımız özel otel hatalarını ayırt etmek için
-from stil import FONTLAR, OTEL_ADI, RENKLER, stil_uygula  # Merkezi tema ve renk ayarları
+from modeller import ODA_TIPLERI  # 4 oda tipini dinamik vitrin kartlarında listelemek için
+from stil import (                # Merkezi pastel tema, dalga üst çubuk ve görsel yol yardımcıları
+    FONTLAR,
+    OTEL_ADI,
+    RENKLER,
+    DalgaUstBar,
+    dalga_gorsel_yolu,
+    oda_gorsel_yolu,
+    stil_uygula,
+)
 
 # Bu Python dosyasının bulunduğu klasörün içindeki 'gorseller' klasörünü dinamik olarak buluyoruz.
 GORSEL_KLASORU = Path(__file__).resolve().parent / "gorseller"
-# Ana ekrandaki görsel penceresinin sabit genişlik ve yüksekliği (piksel)
+# Ana ekrandaki slayt penceresinin sabit genişlik ve yüksekliği (piksel)
 GORSEL_GENISLIK = 800
 GORSEL_YUKSEKLIK = 300
 
 
 def _hex_to_rgb(renk_hex):
-    """'#A89886' biçimindeki hex renk kodunu (168, 152, 134) RGB üçlüsüne çevirir."""
+    """'#5B9BD5' biçimindeki hex renk kodunu (91, 155, 213) RGB üçlüsüne çevirir."""
     temiz = renk_hex.lstrip("#")
     return tuple(int(temiz[i:i + 2], 16) for i in (0, 2, 4))
 
@@ -27,15 +36,14 @@ def _rgb_to_hex(rgb):
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
-def _renk_koyulastir(rgb, carpan=0.80):
-    """Çerçevenin ince dış kenar çizgisi için verilen RGB rengini biraz koyulaştırır."""
+def _renk_koyulastir(rgb, carpan=0.82):
+    """Çerçevenin ince dış kenar çizgisi için verilen RGB rengini hafifçe koyulaştırır."""
     return tuple(max(0, int(kanal * carpan)) for kanal in rgb)
 
 
 def _dogal_sira_anahtari(yol):
     """otel.png, otel2.png, ..., otel7.png dosyalarını sayısal olarak doğru sıraya sokar."""
     ad = yol.stem.lower()
-    # otel ile başlayan resimleri ilk sıraya (otel=1, otel2=2 ... otel7=7), ana.png'yi sonraya koyuyoruz.
     eslesme = re.fullmatch(r"otel(\d*)", ad)
     if eslesme:
         sayi = int(eslesme.group(1)) if eslesme.group(1) else 1
@@ -50,7 +58,6 @@ def _gorsel_baskin_renk(gorsel):
     if genislik <= 0 or yukseklik <= 0:
         return _hex_to_rgb(RENKLER["kum_koyu"])
 
-    # Tüm pikselleri tek tek okumak yerine 18x10'luk ızgara örnekleyerek çok hızlı şekilde renk çıkarıyoruz.
     adim_x = max(1, genislik // 18)
     adim_y = max(1, yukseklik // 10)
     toplam_r = toplam_g = toplam_b = toplam_agirlik = 0.0
@@ -58,13 +65,11 @@ def _gorsel_baskin_renk(gorsel):
     for y in range(adim_y // 2, yukseklik, adim_y):
         for x in range(adim_x // 2, genislik, adim_x):
             piksel = gorsel.get(x, y)
-            # Bazı Tk sürümleri (r, g, b) demeti, bazıları "r g b" metni döndürür; ikisini de destekliyoruz.
             if isinstance(piksel, str):
                 r, g, b = (int(parca) for parca in piksel.split()[:3])
             else:
                 r, g, b = int(piksel[0]), int(piksel[1]), int(piksel[2])
 
-            # Fotoğrafın karakteristik renkli bölgelerine (havuz, gün batımı, ahşap vb.) daha fazla ağırlık veriyoruz.
             doygunluk = max(r, g, b) - min(r, g, b)
             parlaklik = (r + g + b) / 3.0
             agirlik = 1.0 + (doygunluk / 70.0)
@@ -83,22 +88,20 @@ def _gorsel_baskin_renk(gorsel):
     ort_g = toplam_g / toplam_agirlik
     ort_b = toplam_b / toplam_agirlik
 
-    # Çıkan baskın rengi %24 oranında pastel kremle yumuşatıyoruz ki göz yormasın ve tasarımla bütünleşsin.
-    krem_r, krem_g, krem_b = _hex_to_rgb(RENKLER["gri_acik"])
+    # Baskın rengi %24 oranında açık buz mavisiyle yumuşatıyoruz ki göz yormayan pastel tonda kalsın.
+    buz_r, buz_g, buz_b = _hex_to_rgb(RENKLER["gri_acik"])
     return (
-        ort_r * 0.76 + krem_r * 0.24,
-        ort_g * 0.76 + krem_g * 0.24,
-        ort_b * 0.76 + krem_b * 0.24,
+        ort_r * 0.76 + buz_r * 0.24,
+        ort_g * 0.76 + buz_g * 0.24,
+        ort_b * 0.76 + buz_b * 0.24,
     )
 
 
 def hata_goster(hata):
-    """Yakalanan hatayı kullanıcıya anlaşılır pencereyle gösterir; programın kapanmasını önler."""
+    """Genel/beklenmeyen hataları kullanıcıya anlaşılır pencereyle gösterir; programın kapanmasını önler."""
     if isinstance(hata, OtelHatasi):
-        # İş kurallarından gelen beklenen hatalar (eksik bilgi, tarih hatası vb.) sarı uyarı olarak açılır.
         messagebox.showwarning("Uyarı", str(hata))
     else:
-        # Beklenmeyen sistem hataları kırmızı hata penceresi olarak gösterilir.
         messagebox.showerror("Beklenmeyen hata", f"Bir şeyler ters gitti:\n{hata}")
 
 
@@ -106,7 +109,6 @@ class BasePanel(tk.Frame):
     """Tüm ekranların (AnaEkran, MusteriPaneli, AdminPaneli) miras aldığı temel panel sınıfı."""
 
     def __init__(self, uygulama, sistem):
-        # Her panel temiz beyaz arka plan (RENKLER["kum"]) ile başlar.
         super().__init__(uygulama, bg=RENKLER["kum"])
         self.uygulama = uygulama  # Sayfalar arası geçiş yapmak için ana pencere referansı
         self.sistem = sistem      # Tüm iş mantığı çağrıları (oda, rezervasyon) bu nesne üzerinden yapılır
@@ -117,11 +119,11 @@ class BasePanel(tk.Frame):
 
     def buton(self, ebeveyn, yazi, komut, renk=None, hover_renk=None):
         """Modern pastel buton üretir; fare üstüne gelince birkaç ton koyulaşarak yumuşak geçiş yapar."""
-        # Özel renk verilmezse referanstaki pastel-vizon buton rengini kullanıyoruz.
         normal_renk = renk or RENKLER["portakal"]
         aktif_renk = hover_renk or (
             RENKLER["deniz_koyu"] if normal_renk == RENKLER["deniz"]
             else RENKLER["kirmizi_koyu"] if normal_renk == RENKLER["kirmizi"]
+            else RENKLER["deniz"] if normal_renk == RENKLER["lacivert"]
             else RENKLER["portakal_koyu"]
         )
 
@@ -129,20 +131,20 @@ class BasePanel(tk.Frame):
             ebeveyn,
             text=yazi,
             command=komut,                    # Fonksiyon adı parantezsiz verilir ki sadece tıklanınca çalışsın
-            bg=normal_renk,                   # Butonun normal arka plan rengi
-            fg=RENKLER["beyaz"],              # Net beyaz yazı rengi
-            activebackground=aktif_renk,      # Tıklama anındaki daha koyu ton
+            bg=normal_renk,
+            fg=RENKLER["beyaz"],
+            activebackground=aktif_renk,
             activeforeground=RENKLER["beyaz"],
-            disabledforeground=RENKLER["soluk_yazi"],  # Pasifken yazı rengi soluk görünsün
-            font=FONTLAR["kalin"],            # Modern Century Gothic kalın yazı
-            relief="flat",                    # Düz, modern ve çerçevesiz görünüm
+            disabledforeground=RENKLER["soluk_yazi"],
+            font=FONTLAR["kalin"],
+            relief="flat",
             bd=0,
-            padx=18,                          # Yatay iç boşluk
-            pady=8,                           # Dikey iç boşluk
-            cursor="hand2",                   # Fare üstüne gelince el simgesi çıkar
+            padx=18,
+            pady=8,
+            cursor="hand2",
         )
 
-        # Butonun hover renk değişimini yumuşak (5 adımda) yapmak için durum sözlüğü tutuyoruz.
+        # Fare üstüne gelip ayrılınca 5 adımda yumuşak ton değişimi
         durum = {"anim_id": None, "rgb": _hex_to_rgb(normal_renk)}
 
         def renk_yumusak_gecir(hedef_hex):
@@ -157,7 +159,7 @@ class BasePanel(tk.Frame):
 
             bas_rgb = durum["rgb"]
             hedef_rgb = _hex_to_rgb(hedef_hex)
-            adim_sayisi = 5  # 5 adım x 16ms = ~80ms hızlı ama yumuşak hover ton değişimi
+            adim_sayisi = 5
 
             def adim(i):
                 if btn["state"] == "disabled":
@@ -178,109 +180,228 @@ class BasePanel(tk.Frame):
         btn.bind("<Leave>", lambda _e: renk_yumusak_gecir(normal_renk))
         return btn
 
-    def ust_bar(self, yazi, renk=None):
-        """Ekranın en üstüne solda sayfa başlığı, sağda Ana Sayfa butonu olan şerit ekler."""
-        bar_rengi = renk or RENKLER["deniz"]
-        bar = tk.Frame(self, bg=bar_rengi, padx=20, pady=13)
+    def ust_bar(self, yazi, renk=None, alt_yazi=""):
+        """Düz dikdörtgen yerine organik kıvrımlı dalga başlık çubuğu (DalgaUstBar) ekler."""
+        bar = DalgaUstBar(
+            self,
+            baslik=yazi,
+            alt_yazi=alt_yazi,
+            renk=renk or RENKLER["deniz"],
+            sag_buton_olustur=lambda ebeveyn: self.buton(
+                ebeveyn,
+                "ANA SAYFA",
+                lambda: self.uygulama.goster("ana", yon="sag"),
+                renk=RENKLER["portakal"],
+                hover_renk=RENKLER["portakal_koyu"],
+            ),
+        )
         bar.pack(fill="x")
-
-        # Sol taraftaki büyük beyaz ekran başlığı
-        tk.Label(
-            bar,
-            text=yazi,
-            font=FONTLAR["baslik"],
-            bg=bar_rengi,
-            fg=RENKLER["beyaz"],
-        ).pack(side="left")
-
-        # Sağ tarafta yer alan Ana Sayfa butonu ekranın sağında olduğu için tıklanınca sağa kayarak geçer.
-        self.buton(
-            bar,
-            "ANA SAYFA",
-            lambda: self.uygulama.goster("ana", yon="sag"),
-            renk=RENKLER["portakal"],
-            hover_renk=RENKLER["portakal_koyu"],
-        ).pack(side="right")
         return bar
 
 
 class AnaEkran(BasePanel):
-    """Karşılama ekranı: otel1-7 slayt penceresi, minimal sağ-sol oklar ve gradual çerçeve renk geçişi."""
+    """Tam ekran büyütüldüğünde de dolu ve modern görünen, gerçek otel web sitesi düzeninde ana sayfa."""
 
     def __init__(self, uygulama, sistem):
         super().__init__(uygulama, sistem)
 
-        # Fotoğraf listesi ve animasyon durum değişkenlerini self üzerinde saklıyoruz.
-        self.gorsel = None                  # Aktif görsel referansı (çöp toplayıcı silmesin diye saklanır)
-        self.gorsel_kayitlari = []          # [(PhotoImage, baskin_rgb, dosya_adi), ...] listesi
-        self._yuklu_dosyalar = ()           # Klasörde değişiklik olup olmadığını anlamak için imza
-        self.aktif_gorsel_indeksi = 0       # Ekranda şu an görünen fotoğrafın sıra numarası
-        self._mevcut_cerceve_rgb = _hex_to_rgb(RENKLER["kum_koyu"])  # Çerçevenin anlık RGB rengi
+        # Slayt, oda vitrini ve pürüzsüz dalga görselleri çöp toplayıcı silmesin diye self üzerinde saklanır.
+        self.gorsel = None
+        self.gorsel_kayitlari = []
+        self._oda_gorselleri = {}
+        self._oda_kart_bilgileri = {}
+        self._hero_sol_img = self._dalga_yukle("dalga_hero_sol.png")
+        self._hero_sag_img = self._dalga_yukle("dalga_hero_sag.png")
+        self._alt_dalga_img = self._dalga_yukle("dalga_alt.png")
+        self._yuklu_dosyalar = ()
+        self.aktif_gorsel_indeksi = 0
+        self._mevcut_cerceve_rgb = _hex_to_rgb(RENKLER["kum_koyu"])
 
-        # Devam eden animasyon zamanlayıcılarının kimlikleri
+        # Animasyon zamanlayıcı kimlikleri
         self._slayt_zamanlayici_id = None
         self._slayt_animasyon_id = None
         self._renk_animasyon_id = None
         self._tuval_mevcut_id = None
         self._nokta_etiketleri = []
 
-        # Ekranı anlaşılır parçalara ayırarak ayrı metotlarla kuruyoruz (OOP düzeni).
-        self._ust_serit()
-        self._baslik_alani()
-        self._gorsel_alani()
-        self._buton_alani()
-        self._alt_bilgi()
+        # 1. Üstte sabit modern web sitesi gezinme menüsü (Navbar)
+        self._web_navbar_kur()
 
-    def _ust_serit(self):
-        """En üstte referans görseldeki gibi zarif bir pastel-krem dekoratif şerit oluşturur."""
-        tk.Frame(self, bg=RENKLER["kum_koyu"], height=12).pack(fill="x")
+        # 2. Altta kaydırılabilir, tam ekranda kenarları boş bırakmayan modern web gövdesi
+        self._kaydirilabilir_govde_kur()
+        self._hero_ve_slayt_alani()
+        self._odalarimiz_vitrini()
+        self._otel_bilgi_bolumu()
+        self._dalga_alt_bilgi()
 
-    def _baslik_alani(self):
-        """Üst bölüm: modern büyük harfli otel adı, Antalya etiketi ve sade slogan."""
-        ust = tk.Frame(self, bg=RENKLER["kum"])
-        ust.pack(pady=(18, 10))
+    # =========================================================================
+    # WEB SİTESİ ÜST MENÜSÜ (NAVBAR)
+    # =========================================================================
+    def _web_navbar_kur(self):
+        """Gerçek otel web sitelerindeki gibi solda marka, sağda menü linkleri ve yönetici girişi."""
+        navbar = tk.Frame(self, bg=RENKLER["beyaz"], padx=28, pady=12)
+        navbar.pack(fill="x")
 
-        # Ana otel adı başlığı (referanstaki koyu mürekkep rengi ve Century Gothic fontu)
+        # Sol taraf: Otel adı ve Antalya etiketi
+        marka = tk.Frame(navbar, bg=RENKLER["beyaz"])
+        marka.pack(side="left")
+
         tk.Label(
-            ust,
+            marka,
+            text=OTEL_ADI.upper(),
+            font=FONTLAR["alt_baslik"],
+            bg=RENKLER["beyaz"],
+            fg=RENKLER["yazi"],
+        ).pack(side="left")
+
+        tk.Label(
+            marka,
+            text="  ·  ANTALYA",
+            font=FONTLAR["kalin"],
+            bg=RENKLER["beyaz"],
+            fg=RENKLER["portakal"],
+        ).pack(side="left")
+
+        # Sağ taraf: temiz web menü bağlantıları ve Yönetici Girişi butonu
+        menu = tk.Frame(navbar, bg=RENKLER["beyaz"])
+        menu.pack(side="right")
+
+        linkler = (
+            ("Odalar", lambda: self._musteriye_git(sekme=0)),
+            ("Rezervasyon Yap", lambda: self._musteriye_git(sekme=1)),
+            ("Rezervasyonum", lambda: self._musteriye_git(sekme=2)),
+        )
+        for metin, komut in linkler:
+            lbl = tk.Label(
+                menu,
+                text=metin,
+                font=FONTLAR["kalin"],
+                bg=RENKLER["beyaz"],
+                fg=RENKLER["soluk_yazi"],
+                padx=14,
+                pady=6,
+                cursor="hand2",
+            )
+            lbl.pack(side="left")
+            lbl.bind("<Button-1>", lambda _e, k=komut: k())
+            lbl.bind("<Enter>", lambda _e, l=lbl: l.configure(fg=RENKLER["deniz"]))
+            lbl.bind("<Leave>", lambda _e, l=lbl: l.configure(fg=RENKLER["soluk_yazi"]))
+
+        # Sağ uçta şık siyah-antrasit Yönetici Girişi butonu
+        admin_btn = self.buton(
+            menu,
+            "YÖNETİCİ GİRİŞİ",
+            lambda: self.uygulama.goster("admin_giris", yon="sag"),
+            renk=RENKLER["lacivert"],
+            hover_renk=RENKLER["deniz"],
+        )
+        admin_btn.configure(padx=16, pady=7)
+        admin_btn.pack(side="left", padx=(12, 0))
+
+        # İnce yumuşak alt çizgi
+        tk.Frame(self, bg=RENKLER["gri_kenar"], height=1).pack(fill="x")
+
+    def _musteriye_git(self, sekme=0, oda_tipi=None):
+        """Ana ekrandaki menü veya oda kartlarından Müşteri Paneli'nin ilgili sekmesine doğrudan geçer."""
+        self.uygulama.goster("musteri", yon="sol")
+        musteri = self.uygulama.sayfalar.get("musteri")
+        if musteri is None:
+            return
+        if hasattr(musteri, "_sekme_sec"):
+            musteri._sekme_sec(sekme)
+        if oda_tipi and hasattr(musteri, "oda_tipi_ile_filtrele"):
+            musteri.oda_tipi_ile_filtrele(oda_tipi)
+
+    # =========================================================================
+    # KAYDIRILABİLİR WEB GÖVDESİ (Tam ekranda ve normal boyutta dengeli)
+    # =========================================================================
+    def _kaydirilabilir_govde_kur(self):
+        """Ana sayfa içeriğini fare tekerleğiyle kaydırılabilen, pencere genişliğine uyumlu alana alır."""
+        kapsayici = tk.Frame(self, bg=RENKLER["kum"])
+        kapsayici.pack(fill="both", expand=True)
+
+        self.ana_tuval = tk.Canvas(kapsayici, bg=RENKLER["kum"], highlightthickness=0, bd=0)
+        kaydirma = ttk.Scrollbar(kapsayici, orient="vertical", command=self.ana_tuval.yview)
+        self.ana_tuval.configure(yscrollcommand=kaydirma.set)
+
+        self.ana_tuval.pack(side="left", fill="both", expand=True)
+        kaydirma.pack(side="right", fill="y")
+
+        self.icerik = tk.Frame(self.ana_tuval, bg=RENKLER["kum"])
+        self._icerik_pencere_id = self.ana_tuval.create_window((0, 0), window=self.icerik, anchor="nw")
+
+        # İçerik yüksekliği değiştikçe kaydırma sınırlarını, pencere genişledikçe içerik genişliğini eşliyoruz.
+        self.icerik.bind(
+            "<Configure>",
+            lambda _e: self.ana_tuval.configure(scrollregion=self.ana_tuval.bbox("all")),
+        )
+        self.ana_tuval.bind(
+            "<Configure>",
+            lambda e: self.ana_tuval.itemconfigure(self._icerik_pencere_id, width=e.width),
+        )
+        # Fare tekerleği ana sayfa üzerindeyken akıcı kaydırma sağlar.
+        self.ana_tuval.bind("<Enter>", lambda _e: self.ana_tuval.bind_all("<MouseWheel>", self._tekerlek_kaydir))
+        self.ana_tuval.bind("<Leave>", lambda _e: self.ana_tuval.unbind_all("<MouseWheel>"))
+
+    def _tekerlek_kaydir(self, olay):
+        """Fare tekerleğiyle ana sayfanın yukarı-aşağı yumuşak kaymasını sağlar."""
+        if self.uygulama.aktif_sayfa_adi == "ana":
+            self.ana_tuval.yview_scroll(int(-1 * (olay.delta / 120)), "units")
+
+    # =========================================================================
+    # BÖLÜM 1: ORGANİK EĞRİLİ HERO ALANI VE OTEL SLAYT PENCERESİ
+    # =========================================================================
+    def _hero_ve_slayt_alani(self):
+        """Arkada yumuşak pastel mavi organik eğriler, ortada başlık ve slayt penceresi."""
+        # Arka planda büyük ekranlarda boşluğu zarifçe dolduran organik dalga süslü Hero çerçevesi
+        hero_wrap = tk.Frame(self.icerik, bg=RENKLER["kum"])
+        hero_wrap.pack(fill="x")
+
+        self.hero_arka = tk.Canvas(hero_wrap, bg=RENKLER["kum"], highlightthickness=0, bd=0)
+        self.hero_arka.place(relx=0, rely=0, relwidth=1, relheight=1)
+        hero_wrap.bind("<Configure>", self._hero_egrilerini_ciz)
+
+        # Hero içeriğini ortalayan şeffaf-uyumlu iç sütun
+        hero_icerik = tk.Frame(hero_wrap, bg=RENKLER["kum"])
+        hero_icerik.pack(pady=(22, 18))
+
+        # Üst küçük mavi etiket + büyük başlık + kısa slogan
+        tk.Label(
+            hero_icerik,
+            text="AKDENİZ'İN KALBİNDE BUTİK KONAKLAMA",
+            font=FONTLAR["kucuk"],
+            bg=RENKLER["kum"],
+            fg=RENKLER["portakal"],
+        ).pack()
+
+        tk.Label(
+            hero_icerik,
             text=OTEL_ADI.upper(),
             font=FONTLAR["buyuk_sayi"],
             bg=RENKLER["kum"],
             fg=RENKLER["yazi"],
-        ).pack()
+        ).pack(pady=(4, 2))
 
-        # Otelin bulunduğu şehir vurgusu (zarif aralıklı harflerle pastel vizon)
         tk.Label(
-            ust,
-            text="A N T A L Y A",
-            font=FONTLAR["kalin"],
-            bg=RENKLER["kum"],
-            fg=RENKLER["portakal"],
-        ).pack(pady=(4, 3))
-
-        # Kısa karşılama sloganı
-        tk.Label(
-            ust,
-            text="Akdeniz'in kalbinde sade, huzurlu ve konforlu bir konaklama",
+            hero_icerik,
+            text="Antalya sahilinde ferah odalar, anında online rezervasyon ve 7+ gece %10 indirim ayrıcalığı",
             font=FONTLAR["normal"],
             bg=RENKLER["kum"],
             fg=RENKLER["soluk_yazi"],
-        ).pack()
+        ).pack(pady=(0, 14))
 
-    def _gorsel_alani(self):
-        """Orta bölüm: gradual renk değiştiren çerçeve içinde sağ-sol tıklamalı slayt penceresi."""
-        # Dış çerçeve: fotoğraf değiştikçe rengi ve dış kenar çizgisi yumuşak (gradual) geçişle değişir.
+        # Gradual (kademeli) renk değiştiren fotoğraf çerçevesi
         self.gorsel_cerceve = tk.Frame(
-            self,
+            hero_icerik,
             bg=_rgb_to_hex(self._mevcut_cerceve_rgb),
             highlightbackground=_rgb_to_hex(_renk_koyulastir(self._mevcut_cerceve_rgb)),
             highlightthickness=2,
-            padx=11,
-            pady=11,
+            padx=10,
+            pady=10,
         )
-        self.gorsel_cerceve.pack(pady=(6, 4))
+        self.gorsel_cerceve.pack()
 
-        # Fotoğrafları kaydırarak ve üstüne minimal oklar çizerek göstermek için 800x300 Canvas kullanıyoruz.
+        # Slayt penceresi (800x300 Canvas)
         self.gorsel_tuval = tk.Canvas(
             self.gorsel_cerceve,
             width=GORSEL_GENISLIK,
@@ -292,26 +413,278 @@ class AnaEkran(BasePanel):
         )
         self.gorsel_tuval.pack()
 
-        # Görseli ortadan ikiye bölen tıklama ve fare takibi olaylarını bağlıyoruz:
-        # Sol yarıya tıklayınca önceki resme, sağ yarıya tıklayınca sonraki resme geçer.
         self.gorsel_tuval.bind("<Button-1>", self._tuval_tiklandi)
         self.gorsel_tuval.bind("<Motion>", self._tuval_fare_hareket)
         self.gorsel_tuval.bind("<Leave>", self._tuval_fare_cikti)
 
-        # Fotoğrafların sırasını gösteren minimal noktalar (altta)
-        self.nokta_cubugu = tk.Frame(self, bg=RENKLER["kum"])
-        self.nokta_cubugu.pack(pady=(3, 2))
+        # Altta slayt noktaları
+        self.nokta_cubugu = tk.Frame(hero_icerik, bg=RENKLER["kum"])
+        self.nokta_cubugu.pack(pady=(6, 12))
 
-        # Klasördeki tüm otel görsellerini yükleyip ilk fotoğrafı ve minimal okları çiziyoruz.
+        # Ana aksiyon butonları (Müşteri Paneli + Rezervasyon Sorgula)
+        buton_satiri = tk.Frame(hero_icerik, bg=RENKLER["kum"])
+        buton_satiri.pack()
+
+        ana_cta = self.buton(
+            buton_satiri,
+            "MÜŞTERİ PANELİ  ·  ODA ARA",
+            lambda: self._musteriye_git(sekme=0),
+            renk=RENKLER["portakal"],
+            hover_renk=RENKLER["portakal_koyu"],
+        )
+        ana_cta.configure(font=FONTLAR["alt_baslik"], padx=30, pady=12)
+        ana_cta.pack(side="left", padx=8)
+
+        sorgu_cta = self.buton(
+            buton_satiri,
+            "REZERVASYONUMU SORGULA",
+            lambda: self._musteriye_git(sekme=2),
+            renk=RENKLER["deniz"],
+            hover_renk=RENKLER["deniz_koyu"],
+        )
+        sorgu_cta.configure(font=FONTLAR["alt_baslik"], padx=24, pady=12)
+        sorgu_cta.pack(side="left", padx=8)
+
         self._gorselleri_yukle()
 
+    def _dalga_yukle(self, dosya_adi):
+        """gorseller/ altındaki anti-alias dalga PNG görselini güvenle yükler."""
+        yol = dalga_gorsel_yolu(dosya_adi)
+        if not yol.exists():
+            return None
+        try:
+            return tk.PhotoImage(file=str(yol))
+        except tk.TclError:
+            return None
+
+    def _hero_egrilerini_ciz(self, olay):
+        """Pencere genişledikçe sağ ve sol kenarlara pikselsiz anti-alias pastel mavi eğriler yerleştirir."""
+        w, h = olay.width, olay.height
+        self.hero_arka.delete("all")
+        if w < 100 or h < 100:
+            return
+
+        if self._hero_sol_img is not None:
+            self.hero_arka.create_image(0, 0, anchor="nw", image=self._hero_sol_img)
+        if self._hero_sag_img is not None:
+            self.hero_arka.create_image(w, 0, anchor="ne", image=self._hero_sag_img)
+
+    # =========================================================================
+    # BÖLÜM 2: ODALARIMIZ VİTRİNİ (4 Oda Tipi + Yapay Zekâ Fotoğrafları)
+    # =========================================================================
+    def _odalarimiz_vitrini(self):
+        """Ana ekranda 4 oda tipini fotoğrafları ve güncel gecelik fiyatlarıyla sergiler."""
+        bolum = tk.Frame(self.icerik, bg=RENKLER["kart"], pady=26, padx=24)
+        bolum.pack(fill="x", pady=(6, 0))
+
+        # Bölüm başlığı
+        tk.Label(
+            bolum,
+            text="ODALARIMIZ",
+            font=FONTLAR["baslik"],
+            bg=RENKLER["kart"],
+            fg=RENKLER["yazi"],
+        ).pack()
+        tk.Label(
+            bolum,
+            text="İlgilendiğiniz oda tipine tıklayarak müsait odaları hemen filtreleyebilirsiniz",
+            font=FONTLAR["normal"],
+            bg=RENKLER["kart"],
+            fg=RENKLER["soluk_yazi"],
+        ).pack(pady=(3, 18))
+
+        # 4 oda kartını eşit ve ortalı dizen yatay ızgara
+        izgara = tk.Frame(bolum, bg=RENKLER["kart"])
+        izgara.pack()
+
+        for sutun, tip in enumerate(ODA_TIPLERI):
+            kart = tk.Frame(
+                izgara,
+                bg=RENKLER["beyaz"],
+                highlightbackground=RENKLER["gri_kenar"],
+                highlightthickness=1,
+                cursor="hand2",
+            )
+            kart.grid(row=0, column=sutun, padx=10, pady=4, sticky="n")
+
+            # Yapay zekâ tarafından üretilen oda fotoğrafını yükleyip kartın üstüne koyuyoruz.
+            gorsel_etiketi = tk.Label(kart, bg=RENKLER["deniz_acik"], bd=0, cursor="hand2")
+            gorsel_etiketi.pack()
+
+            metin_kutu = tk.Frame(kart, bg=RENKLER["beyaz"], padx=14, pady=12)
+            metin_kutu.pack(fill="x")
+
+            baslik_lbl = tk.Label(
+                metin_kutu,
+                text=tip,
+                font=FONTLAR["alt_baslik"],
+                bg=RENKLER["beyaz"],
+                fg=RENKLER["yazi"],
+                anchor="w",
+                cursor="hand2",
+            )
+            baslik_lbl.pack(fill="x")
+
+            fiyat_lbl = tk.Label(
+                metin_kutu,
+                text="",
+                font=FONTLAR["normal"],
+                bg=RENKLER["beyaz"],
+                fg=RENKLER["deniz"],
+                anchor="w",
+                cursor="hand2",
+            )
+            fiyat_lbl.pack(fill="x", pady=(3, 6))
+
+            link_lbl = tk.Label(
+                metin_kutu,
+                text="Odayı İncele  →",
+                font=FONTLAR["kalin"],
+                bg=RENKLER["beyaz"],
+                fg=RENKLER["portakal"],
+                anchor="w",
+                cursor="hand2",
+            )
+            link_lbl.pack(fill="x")
+
+            # Karttaki herhangi bir yere tıklanınca o oda tipine filtrelenmiş müşteri ekranına gider.
+            tum_parcalar = (kart, gorsel_etiketi, metin_kutu, baslik_lbl, fiyat_lbl, link_lbl)
+            for parca in tum_parcalar:
+                parca.bind("<Button-1>", lambda _e, t=tip: self._musteriye_git(sekme=0, oda_tipi=t))
+                parca.bind(
+                    "<Enter>",
+                    lambda _e, k=kart, l=link_lbl: (
+                        k.configure(highlightbackground=RENKLER["portakal"], highlightthickness=2),
+                        l.configure(fg=RENKLER["deniz"]),
+                    ),
+                )
+                parca.bind(
+                    "<Leave>",
+                    lambda _e, k=kart, l=link_lbl: (
+                        k.configure(highlightbackground=RENKLER["gri_kenar"], highlightthickness=1),
+                        l.configure(fg=RENKLER["portakal"]),
+                    ),
+                )
+
+            self._oda_kart_bilgileri[tip] = (gorsel_etiketi, fiyat_lbl)
+
+        self._oda_vitrinini_guncelle()
+
+    def _oda_vitrinini_guncelle(self):
+        """Oda vitrini fotoğraflarını ve sistemdeki güncel fiyat/kapasite bilgilerini doldurur."""
+        for tip, (gorsel_lbl, fiyat_lbl) in self._oda_kart_bilgileri.items():
+            # Oda tipine ait PNG fotoğrafı yükle ve self._oda_gorselleri içinde sakla
+            yol = oda_gorsel_yolu(tip)
+            if yol and yol.exists():
+                try:
+                    img = tk.PhotoImage(file=str(yol))
+                    # Vitrin kartına şık sığması için gerekirse orantılı küçültürüz.
+                    if img.width() > 260:
+                        carpan = max(1, round(img.width() / 225))
+                        img = img.subsample(carpan, carpan)
+                    self._oda_gorselleri[tip] = img
+                    gorsel_lbl.configure(image=img, text="", width=0, height=0)
+                except tk.TclError:
+                    gorsel_lbl.configure(text=tip, width=28, height=7, fg=RENKLER["deniz"], font=FONTLAR["kalin"])
+            else:
+                gorsel_lbl.configure(text=tip, width=28, height=7, fg=RENKLER["deniz"], font=FONTLAR["kalin"])
+
+            # Fiyat ve kapasiteyi sabit yazmadan doğrudan OtelSistemi'nden okuyoruz (Kural 3).
+            odalar = self.sistem.odalari_getir(tip)
+            if odalar:
+                en_dusuk = min(o.fiyat for o in odalar)
+                max_kap = max(o.kapasite for o in odalar)
+                fiyat_str = f"{en_dusuk:,.0f} TL".replace(",", ".")
+                fiyat_lbl.configure(text=f"{max_kap} Kişiye kadar  ·  {fiyat_str} / gece")
+            else:
+                fiyat_lbl.configure(text="Mevcut oda bilgisi yok")
+
+    # =========================================================================
+    # BÖLÜM 3: OTEL HAKKINDA VE AVANTAJLAR ŞERİDİ
+    # =========================================================================
+    def _otel_bilgi_bolumu(self):
+        """Ana sayfanın alt kısmını gerçek otel bilgileriyle dolduran sade 3 sütunlu alan."""
+        bolum = tk.Frame(self.icerik, bg=RENKLER["kum"], pady=26, padx=32)
+        bolum.pack(fill="x")
+
+        sutunlar = tk.Frame(bolum, bg=RENKLER["kum"])
+        sutunlar.pack()
+
+        bilgiler = (
+            (
+                "ANTALYA SAHİL KONUMU",
+                "Akdeniz esintili ferah mimari, 4 farklı oda kategorisinde toplam 12 özenle hazırlanmış butik oda.",
+            ),
+            (
+                "7+ GECE %10 İNDİRİM",
+                "Uzun tatil planlarınızda sistem tarafından otomatik hesaplanan özel konaklama indirimi.",
+            ),
+            (
+                "KOLAY SORGULAMA VE İPTAL",
+                "Rezervasyon numaranızla (ANT-100X) dilediğiniz an durum kontrolü ve tek tıkla güvenli iptal.",
+            ),
+        )
+
+        for i, (baslik, aciklama) in enumerate(bilgiler):
+            if i > 0:
+                tk.Frame(sutunlar, bg=RENKLER["gri_kenar"], width=1).pack(side="left", fill="y", padx=18, pady=6)
+            kutu = tk.Frame(sutunlar, bg=RENKLER["kum"], width=275)
+            kutu.pack(side="left", anchor="n", padx=8)
+            tk.Label(
+                kutu,
+                text=baslik,
+                font=FONTLAR["kalin"],
+                bg=RENKLER["kum"],
+                fg=RENKLER["deniz"],
+                anchor="w",
+            ).pack(fill="x", pady=(0, 5))
+            tk.Label(
+                kutu,
+                text=aciklama,
+                font=FONTLAR["kucuk"],
+                bg=RENKLER["kum"],
+                fg=RENKLER["soluk_yazi"],
+                anchor="w",
+                justify="left",
+                wraplength=265,
+            ).pack(fill="x")
+
+    # =========================================================================
+    # BÖLÜM 4: KIVRIMLI DALGA ALT BİLGİ (FOOTER)
+    # =========================================================================
+    def _dalga_alt_bilgi(self):
+        """Sayfanın en altında pikselsiz anti-alias pastel mavi dalga alt bilgi şeridi."""
+        self.alt_dalga = tk.Canvas(self.icerik, height=74, bg=RENKLER["kum"], highlightthickness=0, bd=0)
+        self.alt_dalga.pack(fill="x", pady=(8, 0))
+        self.alt_dalga.bind("<Configure>", self._alt_dalgayi_ciz)
+
+    def _alt_dalgayi_ciz(self, olay):
+        w, h = olay.width, olay.height
+        self.alt_dalga.delete("all")
+        if self._alt_dalga_img is not None:
+            self.alt_dalga.create_image(0, 0, anchor="nw", image=self._alt_dalga_img)
+        else:
+            self.alt_dalga.create_rectangle(0, 20, w, h, fill=RENKLER["kum_koyu"], outline="")
+        self.alt_dalga.create_text(
+            w // 2,
+            h - 22,
+            text=f"{OTEL_ADI}  ·  Antalya, Türkiye  ·  Bilgisayar Programlama 2 Projesi",
+            font=FONTLAR["kucuk"],
+            fill=RENKLER["deniz"],
+        )
+
+    # =========================================================================
+    # SLAYT GÖSTERİSİ, SAYDAM -> OPAK OKLAR VE GRADUAL ÇERÇEVE RENGİ
+    # =========================================================================
     def _gorsel_dosyalarini_bul(self):
-        """gorseller/ klasöründeki tüm PNG/GIF dosyalarını otel.png..otel7.png sırasıyla listeler."""
+        """gorseller/ klasöründeki otel slayt görsellerini bulur (oda_* ve dalga_* görselleri hariç)."""
         if not GORSEL_KLASORU.exists():
             return []
         dosyalar = [
             yol for yol in GORSEL_KLASORU.iterdir()
-            if yol.is_file() and yol.suffix.lower() in (".png", ".gif")
+            if yol.is_file()
+            and yol.suffix.lower() in (".png", ".gif")
+            and not yol.stem.lower().startswith(("oda_", "dalga_"))
         ]
         dosyalar.sort(key=_dogal_sira_anahtari)
         return dosyalar
@@ -327,90 +700,66 @@ class AnaEkran(BasePanel):
         return img
 
     def _ok_katmanini_ciz(self):
-        """Fotoğrafın sol ve sağ kenarına yuvarlaksız, sadece minimal ve belirgin gölgeli oklar çizer."""
+        """Yuvarlaksız, tek parça, normalde saydam (gray50), üstüne gelince tamamen opak olan sade oklar."""
         self.gorsel_tuval.delete("ok_katmani")
         if len(self.gorsel_kayitlari) < 2:
             return
 
-        orta_y = GORSEL_YUKSEKLIK // 2
-
-        # Sol ok (<): açık veya koyu her fotoğrafta net görünmesi için arkada ince siyah gölge + önde belirgin saf ok
-        self.gorsel_tuval.create_line(
-            38, orta_y - 16, 22, orta_y + 1, 38, orta_y + 18,
-            fill="#111827",
-            width=4,
-            capstyle="round",
-            joinstyle="round",
-            tags=("ok_katmani", "sol_ok_golge"),
+        y = GORSEL_YUKSEKLIK // 2
+        # Sol ok (<) poligonu: kalınlığı sabit, titreme yapmaz; sadece saydamlık değişir.
+        self.gorsel_tuval.create_polygon(
+            36, y - 18, 40, y - 14, 26, y, 40, y + 14, 36, y + 18, 18, y,
+            fill="#FFFFFF",
+            stipple="gray50",
+            outline="",
+            tags=("ok_katmani", "sol_ok"),
         )
-        self.gorsel_tuval.create_line(
-            36, orta_y - 17, 20, orta_y, 36, orta_y + 17,
-            fill="#EEF5FB",
-            width=3.5,
-            capstyle="round",
-            joinstyle="round",
-            tags=("ok_katmani", "sol_ok_cizgi"),
+        # Sağ ok (>) poligonu: sol okla birebir simetrik, normalde yarı saydam.
+        rx = GORSEL_GENISLIK
+        self.gorsel_tuval.create_polygon(
+            rx - 36, y - 18, rx - 40, y - 14, rx - 26, y, rx - 40, y + 14, rx - 36, y + 18, rx - 18, y,
+            fill="#FFFFFF",
+            stipple="gray50",
+            outline="",
+            tags=("ok_katmani", "sag_ok"),
         )
-
-        # Sağ ok (>): yuvarlak olmadan sadece belirgin ve zarif sağa geçiş oku
-        sag_x = GORSEL_GENISLIK - 20
-        self.gorsel_tuval.create_line(
-            sag_x - 14, orta_y - 16, sag_x + 2, orta_y + 1, sag_x - 14, orta_y + 18,
-            fill="#111827",
-            width=4,
-            capstyle="round",
-            joinstyle="round",
-            tags=("ok_katmani", "sag_ok_golge"),
-        )
-        self.gorsel_tuval.create_line(
-            sag_x - 16, orta_y - 17, sag_x, orta_y, sag_x - 16, orta_y + 17,
-            fill="#EEF5FB",
-            width=3.5,
-            capstyle="round",
-            joinstyle="round",
-            tags=("ok_katmani", "sag_ok_cizgi"),
-        )
-        # Okların her zaman fotoğrafların üstünde kalması için katmanı en öne çıkarıyoruz.
         self.gorsel_tuval.tag_raise("ok_katmani")
 
     def _tuval_fare_hareket(self, olay):
-        """Fare sol yarıdaysa sol oku, sağ yarıdaysa sağ oku daha parlak ve belirgin hale getirir."""
+        """Fare hangi yarıdaysa sadece o ok saydamlıktan tam opak hale geçer (şekli/boyutu değişmez)."""
         if len(self.gorsel_kayitlari) < 2:
             return
         if olay.x < GORSEL_GENISLIK / 2:
-            self.gorsel_tuval.itemconfigure("sol_ok_cizgi", fill="#FFFFFF", width=4.5)
-            self.gorsel_tuval.itemconfigure("sag_ok_cizgi", fill="#C7DAEA", width=3.0)
+            self.gorsel_tuval.itemconfigure("sol_ok", stipple="")
+            self.gorsel_tuval.itemconfigure("sag_ok", stipple="gray50")
         else:
-            self.gorsel_tuval.itemconfigure("sag_ok_cizgi", fill="#FFFFFF", width=4.5)
-            self.gorsel_tuval.itemconfigure("sol_ok_cizgi", fill="#C7DAEA", width=3.0)
+            self.gorsel_tuval.itemconfigure("sag_ok", stipple="")
+            self.gorsel_tuval.itemconfigure("sol_ok", stipple="gray50")
 
     def _tuval_fare_cikti(self, _olay=None):
-        """Fare fotoğraf alanından çıkınca iki ok da dengeli, belirgin varsayılan rengine döner."""
+        """Fare fotoğraf alanından çıkınca iki ok da tekrar yarı saydam haline döner."""
         if len(self.gorsel_kayitlari) < 2:
             return
-        self.gorsel_tuval.itemconfigure("sol_ok_cizgi", fill="#EEF5FB", width=3.5)
-        self.gorsel_tuval.itemconfigure("sag_ok_cizgi", fill="#EEF5FB", width=3.5)
+        self.gorsel_tuval.itemconfigure("sol_ok", stipple="gray50")
+        self.gorsel_tuval.itemconfigure("sag_ok", stipple="gray50")
 
     def _tuval_tiklandi(self, olay):
-        """Fotoğraf ortadan ikiye bölünür: sol tarafa tıklanınca önceki, sağ tarafa tıklanınca sonraki resme geçer."""
+        """Fotoğraf ortadan ikiye bölünür: sol yarı önceki resme, sağ yarı sonraki resme geçer."""
         if len(self.gorsel_kayitlari) < 2:
             return
         toplam = len(self.gorsel_kayitlari)
         if olay.x < GORSEL_GENISLIK / 2:
-            # Sol yarı tıklandı -> önceki fotoğrafa soldan sağa kayarak geç
             hedef = (self.aktif_gorsel_indeksi - 1) % toplam
             self._fotografa_gec(hedef, kayma_yonu=-1)
         else:
-            # Sağ yarı tıklandı -> sonraki fotoğrafa sağdan sola kayarak geç
             hedef = (self.aktif_gorsel_indeksi + 1) % toplam
             self._fotografa_gec(hedef, kayma_yonu=1)
 
     def _gorselleri_yukle(self):
-        """gorseller/ klasöründeki tüm fotoğrafları okur, baskın renklerini çıkarır ve slaytı başlatır."""
+        """gorseller/ klasöründeki otel fotoğraflarını okur, baskın renklerini çıkarır ve slaytı başlatır."""
         dosyalar = self._gorsel_dosyalarini_bul()
         dosya_imzasi = tuple((y.name, y.stat().st_mtime_ns) for y in dosyalar)
 
-        # Klasörde değişiklik yoksa yeniden yükleme yapmadan mevcut görsellerle devam ediyoruz.
         if dosya_imzasi == self._yuklu_dosyalar and self.gorsel_kayitlari:
             return
 
@@ -425,14 +774,12 @@ class AnaEkran(BasePanel):
                 baskin_rgb = _gorsel_baskin_renk(img)
                 self.gorsel_kayitlari.append((img, baskin_rgb, yol.name))
             except (tk.TclError, OSError):
-                # Bozuk veya okunamayan dosya olursa programı çökertmeden atlıyoruz.
                 continue
 
         self.gorsel_tuval.delete("all")
         self._tuval_mevcut_id = None
 
         if not self.gorsel_kayitlari:
-            # Hiç geçerli görsel bulunamazsa program çökmez; pastel taş-vizon yedek alan gösterilir.
             self.gorsel = None
             yedek_rgb = _hex_to_rgb(RENKLER["deniz"])
             self.gorsel_tuval.configure(bg=RENKLER["deniz"])
@@ -447,7 +794,6 @@ class AnaEkran(BasePanel):
             self._noktalari_yenile()
             return
 
-        # İlk fotoğrafı self.gorsel değişkenine de atayıp tuvalin ortasına yerleştiriyoruz.
         ilk_img, ilk_rgb, _ = self.gorsel_kayitlari[0]
         self.gorsel = ilk_img
         self._tuval_mevcut_id = self.gorsel_tuval.create_image(
@@ -456,7 +802,6 @@ class AnaEkran(BasePanel):
             image=ilk_img,
         )
         self._ok_katmanini_ciz()
-        # İlk açılışta çerçeve rengi kademeli (gradual) olarak ilk fotoğrafın baskın rengine geçer.
         self._cerceve_rengini_yumusak_gecir(ilk_rgb)
         self._noktalari_yenile()
         self._slayt_zamanlayiciyi_baslat()
@@ -485,13 +830,11 @@ class AnaEkran(BasePanel):
             self._nokta_etiketleri.append(nokta)
 
     def _noktalari_guncelle(self):
-        """Aktif fotoğrafa ait noktayı koyu taş renginde, diğerlerini açık krem-gri gösterir."""
         for indeks, nokta in enumerate(self._nokta_etiketleri):
             renk = RENKLER["deniz"] if indeks == self.aktif_gorsel_indeksi else RENKLER["gri_kenar"]
             nokta.configure(fg=renk)
 
     def _slayt_animasyonlarini_durdur(self):
-        """Açık slayt ve çerçeve renk zamanlayıcılarını güvenle iptal eder."""
         for attr in ("_slayt_zamanlayici_id", "_slayt_animasyon_id", "_renk_animasyon_id"):
             zaman_id = getattr(self, attr, None)
             if zaman_id is not None:
@@ -502,7 +845,6 @@ class AnaEkran(BasePanel):
                 setattr(self, attr, None)
 
     def _slayt_zamanlayiciyi_baslat(self):
-        """2 veya daha fazla fotoğraf varsa her 4.8 saniyede bir sıradaki fotoğrafa otomatik geçer."""
         if self._slayt_zamanlayici_id is not None:
             try:
                 self.after_cancel(self._slayt_zamanlayici_id)
@@ -516,7 +858,6 @@ class AnaEkran(BasePanel):
         self._slayt_zamanlayici_id = self.after(4800, self._siradaki_fotografa_gec)
 
     def _siradaki_fotografa_gec(self):
-        """Ana ekran görünürse sıradaki fotoğrafa kayarak geçer."""
         self._slayt_zamanlayici_id = None
         if len(self.gorsel_kayitlari) < 2:
             return
@@ -530,10 +871,8 @@ class AnaEkran(BasePanel):
         if hedef_indeks == self.aktif_gorsel_indeksi or not self.gorsel_kayitlari:
             return
         if self._slayt_animasyon_id is not None:
-            # Kayma animasyonu sürerken çift tıklama çakışmasını önlüyoruz.
             return
 
-        # Manuel tıklamada otomatik zamanlayıcıyı sıfırlıyoruz ki hemen ardından tekrar atlamasın.
         if self._slayt_zamanlayici_id is not None:
             try:
                 self.after_cancel(self._slayt_zamanlayici_id)
@@ -542,26 +881,20 @@ class AnaEkran(BasePanel):
             self._slayt_zamanlayici_id = None
 
         yeni_img, yeni_rgb, _ = self.gorsel_kayitlari[hedef_indeks]
-        if kayma_yonu is None:
-            yon = 1 if hedef_indeks > self.aktif_gorsel_indeksi else -1
-        else:
-            yon = kayma_yonu
+        yon = (1 if hedef_indeks > self.aktif_gorsel_indeksi else -1) if kayma_yonu is None else kayma_yonu
 
         merkez_x = GORSEL_GENISLIK // 2
         merkez_y = GORSEL_YUKSEKLIK // 2
         eski_id = self._tuval_mevcut_id
         yeni_id = self.gorsel_tuval.create_image(merkez_x + yon * GORSEL_GENISLIK, merkez_y, image=yeni_img)
 
-        # Yeni fotoğraf tuvale eklenir eklenmez ok katmanını yine en üste alıyoruz.
         self.gorsel_tuval.tag_raise("ok_katmani")
-        # Çerçeve rengi fotoğraf kayarken eşzamanlı olarak yeni fotoğrafın rengine kademeli geçiş yapar.
         self._cerceve_rengini_yumusak_gecir(yeni_rgb)
 
-        toplam_adim = 30  # 30 adım x 16ms = ~480ms akıcı ve yumuşak slayt geçişi
+        toplam_adim = 30
 
         def adim_at(adim):
             oran = adim / toplam_adim
-            # Smoothstep eğrisi: yumuşak başlar, ortada akıcı kayar, sonda nazikçe durur.
             yumusak = oran * oran * (3.0 - 2.0 * oran)
             kayma = GORSEL_GENISLIK * yumusak
 
@@ -595,7 +928,7 @@ class AnaEkran(BasePanel):
             self._renk_animasyon_id = None
 
         baslangic_rgb = self._mevcut_cerceve_rgb
-        toplam_adim = 42  # 42 adım x 24ms = ~1 saniye boyunca pürüzsüz, gradual renk geçişi
+        toplam_adim = 42
 
         def renk_adimi(adim):
             oran = adim / toplam_adim
@@ -618,69 +951,29 @@ class AnaEkran(BasePanel):
 
         renk_adimi(1)
 
-    def _buton_alani(self):
-        """Görselin altında solda Müşteri Paneli (sola kayar), sağda Yönetici Girişi (sağa kayar) butonları."""
-        kutu = tk.Frame(self, bg=RENKLER["kum"])
-        kutu.pack(pady=(16, 8))
-
-        # Sol buton: ekranın solunda olduğu için tıklanınca sola kayma (yon="sol") ile açılır.
-        musteri_btn = self.buton(
-            kutu,
-            "MÜŞTERİ PANELİ",
-            lambda: self.uygulama.goster("musteri", yon="sol"),
-            renk=RENKLER["portakal"],
-            hover_renk=RENKLER["portakal_koyu"],
-        )
-        musteri_btn.configure(font=FONTLAR["alt_baslik"], padx=34, pady=13)
-        musteri_btn.pack(side="left", padx=16)
-
-        # Sağ buton: ekranın sağında — mavi-beyaz-siyah kontrastı için şık siyah-antrasit tonunda
-        admin_btn = self.buton(
-            kutu,
-            "YÖNETİCİ GİRİŞİ",
-            lambda: self.uygulama.goster("admin_giris", yon="sag"),
-            renk=RENKLER["lacivert"],
-            hover_renk=RENKLER["deniz"],
-        )
-        admin_btn.configure(font=FONTLAR["alt_baslik"], padx=34, pady=13)
-        admin_btn.pack(side="left", padx=16)
-
-    def _alt_bilgi(self):
-        """Pencerenin en altında referanstaki pastel-krem şerit içinde proje bilgisi."""
-        alt_serit = tk.Frame(self, bg=RENKLER["kum_koyu"], pady=8)
-        alt_serit.pack(side="bottom", fill="x")
-
-        tk.Label(
-            alt_serit,
-            text="Bilgisayar Programlama 2 Projesi",
-            font=FONTLAR["kucuk"],
-            bg=RENKLER["kum_koyu"],
-            fg=RENKLER["yazi"],
-        ).pack()
-
     def yenile(self):
-        """Ana ekrana her dönüldüğünde klasöre yeni eklenen fotoğraf varsa yükler ve slaytı sürdürür."""
+        """Ana ekrana her dönüldüğünde görselleri ve güncel oda fiyatlarını tazeler."""
         self._gorselleri_yukle()
+        self._oda_vitrinini_guncelle()
         self._slayt_zamanlayiciyi_baslat()
 
 
 class Uygulama(tk.Tk):
-    """Tüm ekranları tek pencerede yöneten ve buton yönüne göre yumuşak kaymalı sayfa değiştiren ana sınıf."""
+    """Tüm ekranları tek pencerede yöneten ve yönlü, yumuşak kaymalı sayfa değiştiren ana sınıf."""
 
     def __init__(self, sistem):
         super().__init__()
-        stil_uygula(self)                  # Önce ttk bileşenlerine beyaz & pastel-krem temasını uyguluyoruz
-        self.title(OTEL_ADI)               # Pencere başlığını stil.py içindeki otel adından alıyoruz
-        self.minsize(950, 620)             # Pencere bu boyuttan daha fazla küçültülemesin ki düzen bozulmasın
-        self._pencereyi_ortala(1100, 700)  # Açılışta 1100x700 boyutunda ekranın tam ortasında konumlanır
-        self.configure(bg=RENKLER["kum"])  # Ana pencere arka planı saf beyaz
-        self.sistem = sistem               # Ortak OtelSistemi nesnesi tüm sayfalara buradan aktarılır
-        self.sayfalar = {}                 # Eklenen sayfaları adlarına göre tutan sözlük
-        self.aktif_sayfa_adi = None        # Şu an ekranda açık olan sayfanın adı
-        self._gecis_animasyon_id = None    # Devam eden kayma animasyonu zamanlayıcı kimliği
+        stil_uygula(self)
+        self.title(OTEL_ADI)
+        self.minsize(950, 620)
+        self._pencereyi_ortala(1120, 720)
+        self.configure(bg=RENKLER["kum"])
+        self.sistem = sistem
+        self.sayfalar = {}
+        self.aktif_sayfa_adi = None
+        self._gecis_animasyon_id = None
 
     def _pencereyi_ortala(self, genislik, yukseklik):
-        """Ekran çözünürlüğünü okuyup pencereyi monitörün tam ortasına yerleştirir."""
         ekran_g = self.winfo_screenwidth()
         ekran_y = self.winfo_screenheight()
         x = max(0, (ekran_g - genislik) // 2)
@@ -688,13 +981,11 @@ class Uygulama(tk.Tk):
         self.geometry(f"{genislik}x{yukseklik}+{x}+{y}")
 
     def sayfa_ekle(self, ad, sinif):
-        """Verilen panel sınıfından bir ekran oluşturur ve pencereyi tam kaplayacak biçimde ekler."""
         sayfa = sinif(self, self.sistem)
         sayfa.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.sayfalar[ad] = sayfa
 
     def _kayma_animasyonunu_bitir(self):
-        """Devam eden sayfa geçiş animasyonu varsa iptal edip tüm sayfaları normal konumuna oturtur."""
         if self._gecis_animasyon_id is not None:
             try:
                 self.after_cancel(self._gecis_animasyon_id)
@@ -705,7 +996,7 @@ class Uygulama(tk.Tk):
             sayfa.place(relx=0, rely=0, relwidth=1, relheight=1)
 
     def goster(self, ad, yon=None):
-        """Sayfayı yeniler ve butonun konumuna göre yumuşak, yavaşça sağa veya sola kaydırarak açar."""
+        """Sayfayı yeniler ve buton yönüne göre yumuşak, akıcı bir kayma animasyonuyla açar."""
         self._kayma_animasyonunu_bitir()
 
         yeni_sayfa = self.sayfalar[ad]
@@ -714,35 +1005,28 @@ class Uygulama(tk.Tk):
         self.aktif_sayfa_adi = ad
 
         try:
-            yeni_sayfa.yenile()  # Sayfa açılmadan önce güncel verilerle yenilenir
+            yeni_sayfa.yenile()
         except Exception as e:
-            hata_goster(e)       # Yenileme sırasında hata olsa bile program çökmez
+            hata_goster(e)
 
-        # İlk açılışta veya aynı sayfaya tekrar geçildiğinde kayma olmadan doğrudan gösteriyoruz.
         if eski_sayfa is None or eski_sayfa is yeni_sayfa:
             yeni_sayfa.place(relx=0, rely=0, relwidth=1, relheight=1)
             yeni_sayfa.tkraise()
             return
 
-        # Yön belirtilmediyse (ör. arayuz_admin.py çağrıları):
-        # Ana Sayfa / Yönetici Girişi (sağdaki butonlar) -> sağa, Giriş / Müşteri (sol/giriş) -> sola kayar.
         if yon is None:
             yon = "sag" if ad in ("ana", "admin_giris") else "sol"
 
-        # Tersine çevrilmiş akıcı yön mantığı:
-        # "sag" (Ana Sayfa / Yönetici Girişi): yeni sayfa sağdan (+x) gelerek sola doğru yerleşir.
-        # "sol" (Müşteri Paneli / Giriş): yeni sayfa soldan (-x) gelerek sağa doğru yerleşir.
         isaret = 1 if yon == "sag" else -1
-        mesafe_yeni = 0.28   # Yeni sayfa pencerenin %28'i kadar belirgin ve yumuşak mesafeden süzülür
-        mesafe_eski = 0.14   # Eski sayfa ters yöne zarifçe çekilir
-        toplam_adim = 24     # 24 adım x 15ms = ~360ms daha yavaş, akıcı ve pürüzsüz geçiş
+        mesafe_yeni = 0.28
+        mesafe_eski = 0.14
+        toplam_adim = 24
 
         yeni_sayfa.place(relx=isaret * mesafe_yeni, rely=0, relwidth=1, relheight=1)
         yeni_sayfa.tkraise()
 
         def kaydir(adim):
             oran = adim / toplam_adim
-            # 4. derece ease-out eğrisi: akıcı başlar, sona doğru ipeksi şekilde yavaşlayıp oturur.
             yumusak = 1.0 - (1.0 - oran) ** 4
             yeni_x = isaret * mesafe_yeni * (1.0 - yumusak)
             eski_x = -isaret * mesafe_eski * yumusak
