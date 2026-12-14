@@ -18,7 +18,7 @@ VARSAYILAN_ODALAR = (
 )
 VARSAYILAN_ADMIN = {"kullanici": "admin", "sifre": "antalya07"}
 
-INDIRIM_GECE = 7        # Salim'in ek özelliği: 7 gece ve üstüne
+INDIRIM_GECE = 7        # Ek özellik: 7 gece ve üstüne
 INDIRIM_ORANI = 0.10    # %10 indirim
 
 
@@ -206,6 +206,13 @@ class OtelSistemi:
                 bos.append(oda)
         oran = round(100 * len(dolu) / len(self.odalar), 1) if self.odalar else 0
         return {"dolu": dolu, "bos": bos, "oran": oran}
+
+    def gunluk_hareketler(self, tarih):
+        """Seçilen gün giriş yapacak ve çıkış yapacak aktif rezervasyonlar (admin özet ekranı için)."""
+        tarih = tarih if isinstance(tarih, date) else tarih_coz(tarih)
+        aktif = [r for r in self.rezervasyonlar if r.aktif_mi]
+        return {"girisler": [r for r in aktif if r.giris == tarih],
+                "cikislar": [r for r in aktif if r.cikis == tarih]}
 
     def istatistikler(self):
         aktif = [r for r in self.rezervasyonlar if r.aktif_mi]

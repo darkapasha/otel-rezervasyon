@@ -470,7 +470,7 @@ class AnaEkran(BasePanel):
             self.hero_arka.create_image(w, 0, anchor="ne", image=self._hero_sag_img)
 
     # =========================================================================
-    # BÖLÜM 2: ODALARIMIZ VİTRİNİ (4 Oda Tipi + Yapay Zekâ Fotoğrafları)
+    # BÖLÜM 2: ODALARIMIZ VİTRİNİ (4 Oda Tipi + Oda Fotoğrafları)
     # =========================================================================
     def _odalarimiz_vitrini(self):
         """Ana ekranda 4 oda tipini fotoğrafları ve güncel gecelik fiyatlarıyla sergiler."""
@@ -507,7 +507,7 @@ class AnaEkran(BasePanel):
             )
             kart.grid(row=0, column=sutun, padx=10, pady=4, sticky="n")
 
-            # Yapay zekâ tarafından üretilen oda fotoğrafını yükleyip kartın üstüne koyuyoruz.
+            # Oda fotoğrafını yükleyip kartın üstüne koyuyoruz.
             gorsel_etiketi = tk.Label(kart, bg=RENKLER["deniz_acik"], bd=0, cursor="hand2")
             gorsel_etiketi.pack()
 

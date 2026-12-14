@@ -13,12 +13,12 @@ from hatalar import (      # Hata türüne göre satır içi hata kartına anlam
 )
 
 # Otelin adını tek bir sabit değişkende tutuyoruz; ana ekran ve pencere başlığı buradan okur.
-OTEL_ADI = "Otel Adı Burada"
+OTEL_ADI = "Mavi Koy Otel"
 
-# Referans görseldeki modern geometrik stile uygun, temiz ve okunaklı yazı tipi ailesi
+# Modern, temiz ve okunaklı yazı tipi ailesi
 YAZI_TIPI = "Century Gothic"
 
-# Oda tiplerine karşılık gelen yapay zekâ oda fotoğraflarının dosya adları (gorseller/ klasöründe)
+# Oda tiplerine karşılık gelen oda fotoğraflarının dosya adları (gorseller/ klasöründe)
 ODA_GORSELLERI = {
     "Tek Kişilik": "oda_tek.png",
     "Çift Kişilik": "oda_cift.png",
@@ -45,7 +45,7 @@ RENKLER = {
     "gri_kenar": "#D6E4F0",      # Yumuşak, göze batmayan ince pastel mavi ayraç/kenar çizgisi
     "kirmizi": "#C84B55",        # Yumuşak mercan-bordo kırmızısı: iptal butonu ve satır içi hata başlığı
     "kirmizi_koyu": "#A63740",   # Fare iptal butonunun üstüne gelince koyulaşan ton
-    "kirmizi_acik": "#FDF0F1",   # Referans görseldeki gibi saydam hisli yumuşak kırmızı hata kartı zemini
+    "kirmizi_acik": "#FDF0F1",   # Saydam hisli yumuşak kırmızı hata kartı zemini
     "kirmizi_kenar": "#EAB3B8",  # Satır içi hata kartının ince yumuşak kırmızı kenar çizgisi
     "kirmizi_yazi": "#6E262C",   # Hata kartı içindeki okunaklı koyu bordo açıklama metni
     "yesil": "#2F936F",          # Pastel deniz yeşili: aktif durum ve başarı başlıkları
@@ -211,6 +211,8 @@ class InlineHataKarti(tk.Frame):
         )
         kapat.pack(side="right", anchor="n", pady=8)
         kapat.bind("<Button-1>", lambda _e: self.gizle())
+        # Kart dar bir alana yerleşirse (ör. giriş formu) mesaj kesilmesin, kart genişliğine göre alt satıra geçsin.
+        self.bind("<Configure>", lambda olay: self.mesaj_etiketi.configure(wraplength=max(200, olay.width - 70)))
 
     def goster(self, hata, baslik=None, pack_kwargs=None):
         """Hata mesajını popup açmadan doğrudan bu bölümün içinde görünür hale getirir."""
@@ -226,6 +228,12 @@ class InlineHataKarti(tk.Frame):
         ayarlar = {"fill": "x", "pady": (4, 8)}
         if pack_kwargs:
             ayarlar.update(pack_kwargs)
+        # Kart, genişleyen içerikten (tablo vb.) ÖNCE yerleşsin; yoksa pencerenin altına itilip görünmez.
+        if "before" not in ayarlar and "after" not in ayarlar:
+            for kardes in self.master.pack_slaves():
+                if kardes is not self and str(kardes.pack_info().get("expand")) in ("1", "True"):
+                    ayarlar["before"] = kardes
+                    break
         if not self.winfo_ismapped():
             self.pack(**ayarlar)
 
