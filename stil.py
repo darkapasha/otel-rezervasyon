@@ -1,7 +1,16 @@
-# Tüm ekranlar renkleri, yazı tiplerini, modern özel bileşenleri ve otel adını bu dosyadan alır.
-# Böylece bir rengi veya bileşen stilini değiştirdiğimizde bütün uygulama aynı anda güncellenir.
-import tkinter as tk       # Modern özel giriş kutusu, sayaç ve açılır liste bileşenleri için
+# Tüm ekranlar renkleri, yazı tiplerini, kıvrımlı üst çubuğu, satır içi hata kartını ve
+# modern bileşenleri tek merkezden (bu dosyadan) alır.
+from pathlib import Path   # Görsel dosya yollarını işletim sisteminden bağımsız kurmak için
+import tkinter as tk       # Modern özel giriş kutusu, sayaç, dalga başlık ve hata kartı için
 from tkinter import ttk    # Tablo (Treeview) ve kaydırma çubuğu (Scrollbar) stil ayarları için
+
+from hatalar import (      # Hata türüne göre satır içi hata kartına anlamlı başlık yazmak için
+    CakismaHatasi,
+    GecersizGirisHatasi,
+    KapasiteHatasi,
+    KayitBulunamadiHatasi,
+    TarihHatasi,
+)
 
 # Otelin adını tek bir sabit değişkende tutuyoruz; ana ekran ve pencere başlığı buradan okur.
 OTEL_ADI = "Otel Adı Burada"
@@ -9,26 +18,36 @@ OTEL_ADI = "Otel Adı Burada"
 # Referans görseldeki modern geometrik stile uygun, temiz ve okunaklı yazı tipi ailesi
 YAZI_TIPI = "Century Gothic"
 
-# Beyaz zemin üstünde pastel mavi ve siyah kontrastından oluşan modern, ferah otel renk paleti.
+# Oda tiplerine karşılık gelen yapay zekâ oda fotoğraflarının dosya adları (gorseller/ klasöründe)
+ODA_GORSELLERI = {
+    "Tek Kişilik": "oda_tek.png",
+    "Çift Kişilik": "oda_cift.png",
+    "Aile Odası": "oda_aile.png",
+    "Suit": "oda_suit.png",
+}
+
+# Beyaz zemin üstünde pastel mavi ve siyah kontrastından oluşan modern, ferah web sitesi paleti.
 # Ekip uyumluluğu için mevcut anahtar isimleri (deniz, kum, portakal vb.) aynen korunmuştur.
 RENKLER = {
-    "deniz": "#2F5D8C",          # Belirgin pastel koyu mavi: üst barlar, aktif sekme çizgisi ve tablo başlıkları
-    "deniz_koyu": "#1F446B",     # Fare koyu mavi buton/başlık üstüne gelince belirgin koyulaşan ton
-    "deniz_acik": "#EBF4FC",     # Açık pastel gökyüzü mavisi: ücret önizleme ve vurgu kutuları
-    "kum": "#FFFFFF",            # Saf beyaz ana arka plan (temiz, modern ve göz yormayan zemin)
-    "kum_koyu": "#DCEAF5",       # Pastel buz mavisi: ana ekran üst/alt şeritleri ve kaydırma tutamacı
-    "kart": "#F7FAFD",           # Beyaz zemin üstünde zarifçe ayrışan çok açık pastel mavi-beyaz kart zemini
+    "deniz": "#2F5D8C",          # Derin pastel deniz mavisi: kıvrımlı başlıklar, aktif sekme çizgisi, tablo başlığı
+    "deniz_koyu": "#1F446B",     # Fare koyu mavi buton/başlık üstüne gelince koyulaşan ton
+    "deniz_acik": "#EBF4FC",     # Açık pastel gökyüzü mavisi: ücret önizleme ve yumuşak vurgu alanları
+    "kum": "#FFFFFF",            # Saf beyaz ana arka plan (temiz, modern ve ferah web sitesi zemini)
+    "kum_koyu": "#DCEAF5",       # Pastel buz mavisi: yumuşak dalga katmanları ve alt bilgi tonu
+    "kart": "#F7FAFD",           # Beyaz zemin üstünde hafifçe ayrışan çok açık pastel mavi-beyaz yüzey
     "portakal": "#5B9BD5",       # Belirgin pastel Akdeniz mavisi: ana aksiyon butonları ve seçili tablo satırı
-    "portakal_koyu": "#3D7DB8",  # Fare ana butonların üstüne gelince birkaç ton koyulaşan belirgin mavi hover
-    "lacivert": "#1A222D",       # Şık koyu siyah-antrasit: yönetici giriş butonu ve yönetici üst çubuğu
+    "portakal_koyu": "#3D7DB8",  # Fare ana butonların üstüne gelince birkaç ton koyulaşan belirgin hover
+    "lacivert": "#1A222D",       # Şık siyah-antrasit: yönetici ekranı dalga paneli ve vurgu butonu
     "yazi": "#111827",           # Net, modern siyah ana yazı ve başlık rengi
     "soluk_yazi": "#5A6B7D",     # Yardımcı açıklamalar, ipuçları ve alt bilgiler için soğuk arduvaz grisi
     "beyaz": "#FFFFFF",          # Saf beyaz metin ve kutu içi arka planı
-    "gri_acik": "#EEF5FB",       # Tablodaki zebra satırları ve pasif alanlar için çok açık pastel mavi
-    "gri_kenar": "#C7DAEA",      # Kartların ve metin kutularının ince, zarif pastel mavi kenar çizgisi
-    "kirmizi": "#D45D63",        # Pastel mercan kırmızısı: iptal butonu ve iptal durumu
-    "kirmizi_koyu": "#B24349",   # Fare iptal butonunun üstüne gelince birkaç ton koyulaşan hover rengi
-    "kirmizi_acik": "#FCECEE",   # İptal edildi rozetinin açık pastel pembe arka planı
+    "gri_acik": "#EEF5FB",       # Tablodaki zebra satırları ve hafif hover alanları için çok açık pastel mavi
+    "gri_kenar": "#D6E4F0",      # Yumuşak, göze batmayan ince pastel mavi ayraç/kenar çizgisi
+    "kirmizi": "#C84B55",        # Yumuşak mercan-bordo kırmızısı: iptal butonu ve satır içi hata başlığı
+    "kirmizi_koyu": "#A63740",   # Fare iptal butonunun üstüne gelince koyulaşan ton
+    "kirmizi_acik": "#FDF0F1",   # Referans görseldeki gibi saydam hisli yumuşak kırmızı hata kartı zemini
+    "kirmizi_kenar": "#EAB3B8",  # Satır içi hata kartının ince yumuşak kırmızı kenar çizgisi
+    "kirmizi_yazi": "#6E262C",   # Hata kartı içindeki okunaklı koyu bordo açıklama metni
     "yesil": "#2F936F",          # Pastel deniz yeşili: aktif durum ve başarı başlıkları
     "yesil_acik": "#E7F6F0",     # Aktif rozetinin açık pastel yeşil arka planı
     "pasif_buton": "#D5DFE9",    # Tıklanamayan (devre dışı) butonlar için soluk buz grisi
@@ -37,7 +56,8 @@ RENKLER = {
 # Uygulamanın her yerinde uyumlu ve modern görünüm sağlayan Century Gothic yazı tipi tanımları.
 FONTLAR = {
     "baslik": (YAZI_TIPI, 19, "bold"),      # Ekran üst çubuğu ve büyük pencere başlıkları
-    "alt_baslik": (YAZI_TIPI, 12, "bold"),  # Kart başlıkları ve büyük önemli butonlar
+    "sekme": (YAZI_TIPI, 12, "bold"),       # Müşteri panelindeki belirgin, büyük sayfa sekme adları
+    "alt_baslik": (YAZI_TIPI, 12, "bold"),  # Bölüm başlıkları ve büyük önemli butonlar
     "kalin": (YAZI_TIPI, 10, "bold"),       # Normal butonlar, tablo başlıkları ve vurgulanan değerler
     "normal": (YAZI_TIPI, 10),              # Form etiketleri, metin kutuları ve tablo satırları
     "kucuk": (YAZI_TIPI, 9),                # Alt bilgi ve kısa yardımcı notlar
@@ -45,37 +65,206 @@ FONTLAR = {
 }
 
 
+def dalga_gorsel_yolu(dosya_adi):
+    """gorseller/ klasöründeki pürüzsüz anti-alias dalga PNG görselinin dinamik yolunu döndürür."""
+    return Path(__file__).resolve().parent / "gorseller" / dosya_adi
+
+
+def oda_gorsel_yolu(oda_tipi):
+    """Verilen oda tipine (Tek Kişilik, Suit vb.) ait görselin dinamik Path yolunu döndürür."""
+    dosya_adi = ODA_GORSELLERI.get(oda_tipi)
+    if not dosya_adi:
+        return None
+    return Path(__file__).resolve().parent / "gorseller" / dosya_adi
+
+
+def _hata_basligi_bul(hata):
+    """Yakalanan hata sınıfına göre satır içi hata kartında görünecek anlaşılır başlığı belirler."""
+    if isinstance(hata, TarihHatasi):
+        return "Tarih Hatası"
+    if isinstance(hata, KapasiteHatasi):
+        return "Kapasite Uyumsuzluğu"
+    if isinstance(hata, CakismaHatasi):
+        return "Oda Bu Tarihlerde Dolu"
+    if isinstance(hata, KayitBulunamadiHatasi):
+        return "Kayıt Bulunamadı"
+    if isinstance(hata, GecersizGirisHatasi):
+        return "Geçersiz Bilgi"
+    return "İşlem Uyarısı"
+
+
+class DalgaUstBar(tk.Canvas):
+    """Pikselsiz, yüksek kaliteli anti-alias dalga PNG görseliyle modern web sitesi üst başlığı çizer."""
+
+    def __init__(self, ebeveyn, baslik, alt_yazi="", renk=None, sag_buton_olustur=None, yukseklik=92):
+        self.ana_renk = renk or RENKLER["deniz"]
+        self.baslik = baslik
+        self.alt_yazi = alt_yazi
+        self.yukseklik = yukseklik
+        self._dalga_gorsel = None
+
+        super().__init__(
+            ebeveyn,
+            height=yukseklik,
+            bg=RENKLER["kum"],
+            highlightthickness=0,
+            bd=0,
+        )
+
+        # Seçilen üst bar rengine uygun anti-alias dalga PNG görselini yüklüyoruz.
+        dosya = "dalga_koyu.png" if self.ana_renk == RENKLER["lacivert"] else "dalga_mavi.png"
+        yol = dalga_gorsel_yolu(dosya)
+        if yol.exists():
+            try:
+                self._dalga_gorsel = tk.PhotoImage(file=str(yol))
+            except tk.TclError:
+                self._dalga_gorsel = None
+
+        self.sag_buton = sag_buton_olustur(self) if sag_buton_olustur else None
+        self.bind("<Configure>", self._ciz)
+
+    def _ciz(self, olay=None):
+        """Pencere genişledikçe pürüzsüz dalga PNG'sini, başlığı ve sağdaki butonu konumlandırır."""
+        w = olay.width if olay else max(self.winfo_width(), 960)
+        h = self.yukseklik
+        self.delete("all")
+
+        if self._dalga_gorsel is not None:
+            # Pürüzsüz dalga PNG görselini üst sola sabitliyoruz (2000px genişlik tam ekranı kapsar).
+            self.create_image(0, 0, anchor="nw", image=self._dalga_gorsel)
+        else:
+            # Görsel yoksa yedek olarak düz renkli üst şerit çizilir.
+            self.create_rectangle(0, 0, w, h - 14, fill=self.ana_renk, outline="")
+
+        baslik_y = 28 if self.alt_yazi else 38
+        self.create_text(
+            28,
+            baslik_y,
+            text=self.baslik,
+            anchor="w",
+            font=FONTLAR["baslik"],
+            fill=RENKLER["beyaz"],
+        )
+        if self.alt_yazi:
+            self.create_text(
+                29,
+                baslik_y + 24,
+                text=self.alt_yazi,
+                anchor="w",
+                font=FONTLAR["kucuk"],
+                fill="#DCEAF5",
+            )
+
+        if self.sag_buton is not None:
+            self.create_window(w - 26, 38, anchor="e", window=self.sag_buton)
+
+
+class InlineHataKarti(tk.Frame):
+    """Popup alert açmak yerine ilgili bölümün içinde saydam hisli, yumuşak kırmızı hata kartı gösterir."""
+
+    def __init__(self, ebeveyn):
+        super().__init__(
+            ebeveyn,
+            bg=RENKLER["kirmizi_acik"],
+            highlightbackground=RENKLER["kirmizi_kenar"],
+            highlightthickness=1,
+        )
+        # Sol kenarda modern web uyarıları gibi 4 piksel yumuşak kırmızı vurgu şeridi
+        tk.Frame(self, bg=RENKLER["kirmizi"], width=4).pack(side="left", fill="y")
+
+        # Orta bölüm: üstte kalın hata başlığı, altta açıklayıcı hata mesajı
+        metin_alani = tk.Frame(self, bg=RENKLER["kirmizi_acik"], padx=14, pady=9)
+        metin_alani.pack(side="left", fill="both", expand=True)
+
+        self.baslik_etiketi = tk.Label(
+            metin_alani,
+            text="",
+            font=FONTLAR["kalin"],
+            bg=RENKLER["kirmizi_acik"],
+            fg=RENKLER["kirmizi"],
+            anchor="w",
+            justify="left",
+        )
+        self.baslik_etiketi.pack(fill="x")
+
+        self.mesaj_etiketi = tk.Label(
+            metin_alani,
+            text="",
+            font=FONTLAR["normal"],
+            bg=RENKLER["kirmizi_acik"],
+            fg=RENKLER["kirmizi_yazi"],
+            anchor="w",
+            justify="left",
+            wraplength=760,
+        )
+        self.mesaj_etiketi.pack(fill="x", pady=(2, 0))
+
+        # Sağda kullanıcı isterse kartı kapatabilsin diye minimal çarpı (✕) düğmesi
+        kapat = tk.Label(
+            self,
+            text="✕",
+            font=FONTLAR["kalin"],
+            bg=RENKLER["kirmizi_acik"],
+            fg=RENKLER["kirmizi"],
+            padx=12,
+            cursor="hand2",
+        )
+        kapat.pack(side="right", anchor="n", pady=8)
+        kapat.bind("<Button-1>", lambda _e: self.gizle())
+
+    def goster(self, hata, baslik=None, pack_kwargs=None):
+        """Hata mesajını popup açmadan doğrudan bu bölümün içinde görünür hale getirir."""
+        if isinstance(hata, Exception):
+            baslik_metni = baslik or _hata_basligi_bul(hata)
+            mesaj_metni = str(hata)
+        else:
+            baslik_metni = baslik or "Uyarı"
+            mesaj_metni = str(hata)
+
+        self.baslik_etiketi.configure(text=baslik_metni)
+        self.mesaj_etiketi.configure(text=mesaj_metni)
+        ayarlar = {"fill": "x", "pady": (4, 8)}
+        if pack_kwargs:
+            ayarlar.update(pack_kwargs)
+        if not self.winfo_ismapped():
+            self.pack(**ayarlar)
+
+    def gizle(self):
+        """Hata çözüldüğünde veya sayfa yenilendiğinde hata kartını gizler."""
+        if self.winfo_ismapped():
+            self.pack_forget()
+
+
 class ModernGiris(tk.Frame):
-    """Eski Windows 7 metin kutusu yerine iç boşluklu ve odaklanınca çerçevesi belirginleşen modern giriş kutusu."""
+    """Kutusuz/ferah web hissi veren, odaklanınca alt ve kenar vurgusu belirginleşen modern giriş kutusu."""
 
     def __init__(self, ebeveyn, width=18, show="", ipucu=""):
         super().__init__(
             ebeveyn,
             bg=RENKLER["beyaz"],
-            highlightbackground=RENKLER["gri_kenar"],  # Normal durumdaki ince pastel taş kenarlık
-            highlightcolor=RENKLER["deniz"],           # Kutuya tıklanınca koyulaşan aktif odak çizgisi
+            highlightbackground=RENKLER["gri_kenar"],  # Normal durumdaki çok hafif pastel mavi çizgi
+            highlightcolor=RENKLER["portakal"],        # Odaklanınca canlı pastel mavi vurgu
             highlightthickness=1,
-            padx=10,
-            pady=6,
+            padx=11,
+            pady=7,
         )
         self._ipucu = ipucu
         self._ipucu_aktif = False
 
-        # İçteki tk.Entry tamamen çerçevesiz (flat) bırakılır; modern çerçeveyi dıştaki Frame çizer.
+        # İçteki tk.Entry tamamen düz (flat) bırakılır; temiz çerçeveyi dıştaki Frame çizer.
         self.kutu = tk.Entry(
             self,
             width=width,
             font=FONTLAR["normal"],
             bg=RENKLER["beyaz"],
             fg=RENKLER["yazi"],
-            insertbackground=RENKLER["deniz"],  # Yanıp sönen imleç rengi
+            insertbackground=RENKLER["deniz"],
             relief="flat",
             bd=0,
             show=show,
         )
         self.kutu.pack(fill="both", expand=True)
 
-        # Odaklanınca çerçeveyi belirginleştir, çıkınca sakin haline döndür.
         self.kutu.bind("<FocusIn>", self._odak_geldi)
         self.kutu.bind("<FocusOut>", self._odak_gitti)
         self.bind("<Button-1>", lambda _e: self.kutu.focus_set())
@@ -84,15 +273,15 @@ class ModernGiris(tk.Frame):
             self.ipucu_goster()
 
     def _odak_geldi(self, _olay=None):
-        """Kutuya tıklandığında kenar çizgisini belirginleştirir ve varsa ipucu yazısını temizler."""
-        self.configure(highlightbackground=RENKLER["deniz"], highlightthickness=2)
+        """Kutuya tıklandığında kenar çizgisini maviyle vurgular ve varsa ipucu yazısını temizler."""
+        self.configure(highlightbackground=RENKLER["portakal"], highlightthickness=2)
         if self._ipucu_aktif:
             self.kutu.delete(0, "end")
             self.kutu.configure(fg=RENKLER["yazi"])
             self._ipucu_aktif = False
 
     def _odak_gitti(self, _olay=None):
-        """Kutudan çıkıldığında kenar çizgisini inceltir; boşsa ve ipucu tanımlıysa ipucunu geri yazar."""
+        """Kutudan çıkıldığında kenar çizgisini sakin haline döndürür; boşsa ipucunu geri koyar."""
         self.configure(highlightbackground=RENKLER["gri_kenar"], highlightthickness=1)
         if self._ipucu and not self.kutu.get().strip():
             self.ipucu_goster()
@@ -142,25 +331,23 @@ class ModernSayac(tk.Frame):
         self.min_deger = min_deger
         self.max_deger = max_deger
 
-        # Sol azaltma (-) butonu
         self.azalt_btn = tk.Button(
             self,
             text="−",
             command=self._azalt,
             font=FONTLAR["alt_baslik"],
             bg=RENKLER["gri_acik"],
-            fg=RENKLER["yazi"],
+            fg=RENKLER["deniz"],
             activebackground=RENKLER["kum_koyu"],
             activeforeground=RENKLER["yazi"],
             relief="flat",
             bd=0,
             width=2,
-            pady=2,
+            pady=3,
             cursor="hand2",
         )
         self.azalt_btn.pack(side="left", fill="y")
 
-        # Ortadaki sayı giriş alanı: hem +/- ile değişir hem istenirse elle değer yazılabilir.
         self.kutu = tk.Entry(
             self,
             width=3,
@@ -173,33 +360,30 @@ class ModernSayac(tk.Frame):
             bd=0,
         )
         self.kutu.insert(0, str(baslangic))
-        self.kutu.pack(side="left", padx=4, pady=4)
+        self.kutu.pack(side="left", padx=5, pady=5)
 
-        # Sağ artırma (+) butonu
         self.artir_btn = tk.Button(
             self,
             text="+",
             command=self._artir,
             font=FONTLAR["alt_baslik"],
             bg=RENKLER["gri_acik"],
-            fg=RENKLER["yazi"],
+            fg=RENKLER["deniz"],
             activebackground=RENKLER["kum_koyu"],
             activeforeground=RENKLER["yazi"],
             relief="flat",
             bd=0,
             width=2,
-            pady=2,
+            pady=3,
             cursor="hand2",
         )
         self.artir_btn.pack(side="left", fill="y")
 
-        # +/- butonları üstüne gelince hafifçe koyulaşsın.
         for btn in (self.azalt_btn, self.artir_btn):
             btn.bind("<Enter>", lambda _e, b=btn: b.configure(bg=RENKLER["kum_koyu"]))
             btn.bind("<Leave>", lambda _e, b=btn: b.configure(bg=RENKLER["gri_acik"]))
 
     def _azalt(self):
-        """Mevcut sayıyı minimum sınırın altına düşürmeden 1 azaltır."""
         try:
             mevcut = int(self.kutu.get().strip())
         except ValueError:
@@ -209,7 +393,6 @@ class ModernSayac(tk.Frame):
         self.insert(0, str(yeni))
 
     def _artir(self):
-        """Mevcut sayıyı maksimum sınırın üstüne çıkmadan 1 artırır."""
         try:
             mevcut = int(self.kutu.get().strip())
         except ValueError:
@@ -219,22 +402,19 @@ class ModernSayac(tk.Frame):
         self.insert(0, str(yeni))
 
     def get(self):
-        """Kutudaki metni döndürür (Spinbox.get ile birebir uyumlu)."""
         return self.kutu.get()
 
     def delete(self, baslangic, bitis=None):
-        """Kutudaki metni siler."""
         self.kutu.delete(baslangic, bitis)
 
     def insert(self, indeks, metin):
-        """Kutuya yeni değer yazar."""
         self.kutu.insert(indeks, metin)
 
 
 class ModernSecici(tk.Frame):
-    """Eski Windows 7 Combobox yerine özel pastel açılır menülü modern oda tipi seçici."""
+    """Eski Windows 7 Combobox yerine özel pastel açılır menülü ve geri bildirimli modern oda tipi seçici."""
 
-    def __init__(self, ebeveyn, degerler, genislik=16):
+    def __init__(self, ebeveyn, degerler, genislik=16, degisince=None):
         super().__init__(
             ebeveyn,
             bg=RENKLER["beyaz"],
@@ -245,8 +425,8 @@ class ModernSecici(tk.Frame):
         self.degerler = tuple(degerler)
         self._secili_indeks = 0
         self._acilir_pencere = None
+        self._degisince = degisince  # Seçim değiştiğinde oda önizleme fotoğrafını güncellemek için callback
 
-        # Solda seçili metni gösteren temiz etiket
         self.metin_etiketi = tk.Label(
             self,
             text=self.degerler[0] if self.degerler else "",
@@ -255,33 +435,31 @@ class ModernSecici(tk.Frame):
             font=FONTLAR["normal"],
             bg=RENKLER["beyaz"],
             fg=RENKLER["yazi"],
-            padx=10,
-            pady=6,
+            padx=11,
+            pady=7,
             cursor="hand2",
         )
         self.metin_etiketi.pack(side="left", fill="both", expand=True)
 
-        # Sağda modern aşağı ok simgesi (▾)
         self.ok_etiketi = tk.Label(
             self,
             text="▾",
             font=FONTLAR["kalin"],
             bg=RENKLER["gri_acik"],
             fg=RENKLER["deniz"],
-            padx=9,
-            pady=6,
+            padx=10,
+            pady=7,
             cursor="hand2",
         )
         self.ok_etiketi.pack(side="right", fill="y")
 
-        # Seçicinin herhangi bir yerine tıklanınca özel açılır menü açılır/kapanır.
         for parca in (self, self.metin_etiketi, self.ok_etiketi):
             parca.bind("<Button-1>", self._menu_ac_kapa)
             parca.bind("<Enter>", self._uzerine_geldi)
             parca.bind("<Leave>", self._uzerinden_ayrildi)
 
     def _uzerine_geldi(self, _olay=None):
-        self.configure(highlightbackground=RENKLER["deniz"])
+        self.configure(highlightbackground=RENKLER["portakal"])
         self.ok_etiketi.configure(bg=RENKLER["kum_koyu"])
 
     def _uzerinden_ayrildi(self, _olay=None):
@@ -290,7 +468,6 @@ class ModernSecici(tk.Frame):
         self.ok_etiketi.configure(bg=RENKLER["gri_acik"])
 
     def _menuyu_kapat(self, _olay=None):
-        """Açık duran açılır listeyi güvenle kapatır."""
         if self._acilir_pencere is not None:
             try:
                 self._acilir_pencere.destroy()
@@ -300,7 +477,6 @@ class ModernSecici(tk.Frame):
             self.configure(highlightbackground=RENKLER["gri_kenar"])
 
     def _menu_ac_kapa(self, _olay=None):
-        """Modern çerçevesiz açılır listeyi hemen kutunun altında açar (zaten açıksa kapatır)."""
         if self._acilir_pencere is not None:
             self._menuyu_kapat()
             return
@@ -308,25 +484,24 @@ class ModernSecici(tk.Frame):
         self.update_idletasks()
         x = self.winfo_rootx()
         y = self.winfo_rooty() + self.winfo_height() + 2
-        genislik = max(self.winfo_width(), 160)
+        genislik = max(self.winfo_width(), 168)
 
         pencere = tk.Toplevel(self)
-        pencere.overrideredirect(True)  # Windows başlık çubuğu olmadan modern web menüsü gibi açılır
+        pencere.overrideredirect(True)
         pencere.configure(
             bg=RENKLER["beyaz"],
-            highlightbackground=RENKLER["deniz"],
+            highlightbackground=RENKLER["portakal"],
             highlightthickness=1,
         )
-        pencere.geometry(f"{genislik}x{len(self.degerler) * 34 + 6}+{x}+{y}")
+        pencere.geometry(f"{genislik}x{len(self.degerler) * 35 + 6}+{x}+{y}")
         pencere.lift()
         self._acilir_pencere = pencere
-        self.configure(highlightbackground=RENKLER["deniz"])
+        self.configure(highlightbackground=RENKLER["portakal"])
 
-        # Her seçenek için rahat boşluklu ve hover efektli satır oluşturuyoruz.
         for indeks, metin in enumerate(self.degerler):
             secili_mi = indeks == self._secili_indeks
             arka = RENKLER["deniz_acik"] if secili_mi else RENKLER["beyaz"]
-            yazi_rengi = RENKLER["deniz_koyu"] if secili_mi else RENKLER["yazi"]
+            yazi_rengi = RENKLER["deniz"] if secili_mi else RENKLER["yazi"]
             satir = tk.Label(
                 pencere,
                 text=f"  {metin}",
@@ -341,24 +516,20 @@ class ModernSecici(tk.Frame):
             satir.pack(fill="x", padx=2, pady=1)
 
             satir.bind("<Enter>", lambda _e, s=satir: s.configure(bg=RENKLER["kum_koyu"], fg=RENKLER["yazi"]))
-            satir.bind(
-                "<Leave>",
-                lambda _e, s=satir, a=arka, yz=yazi_rengi: s.configure(bg=a, fg=yz),
-            )
+            satir.bind("<Leave>", lambda _e, s=satir, a=arka, yz=yazi_rengi: s.configure(bg=a, fg=yz))
             satir.bind("<Button-1>", lambda _e, i=indeks: self._sec(i))
 
-        # Kullanıcı menü dışına tıkladığında veya odağı kaybettiğinde menü otomatik kapansın.
         pencere.bind("<FocusOut>", self._menuyu_kapat)
         pencere.bind("<Escape>", self._menuyu_kapat)
         pencere.focus_force()
 
     def _sec(self, indeks):
-        """Seçilen öğeyi kutuya yazar ve açılır menüyü kapatır."""
         self.current(indeks)
         self._menuyu_kapat()
+        if self._degisince:
+            self._degisince(self.get())
 
     def current(self, indeks=None):
-        """Combobox.current ile uyumlu: indeks verilirse o öğeyi seçer, verilmezse aktif indeksi döner."""
         if indeks is None:
             return self._secili_indeks
         if 0 <= indeks < len(self.degerler):
@@ -367,50 +538,47 @@ class ModernSecici(tk.Frame):
         return self._secili_indeks
 
     def get(self):
-        """Seçili olan metni döndürür (Combobox.get ile birebir uyumlu)."""
         return self.degerler[self._secili_indeks] if self.degerler else ""
 
 
 def stil_uygula(pencere):
-    """Uygulama açılırken ttk bileşenlerine (tablo, kaydırma çubuğu) modern beyaz & pastel-krem temasını uygular."""
-    stil = ttk.Style(pencere)  # Tkinter'ın ttk stil yöneticisini bu pencere için başlatıyoruz
-    stil.theme_use("clam")     # Windows varsayılan teması renk değişimini engellediği için 'clam' seçiyoruz
+    """Uygulama açılırken ttk bileşenlerine (tablo, kaydırma çubuğu) modern beyaz & pastel mavi temasını uygular."""
+    stil = ttk.Style(pencere)
+    stil.theme_use("clam")
 
     # --- Oda Tablosu (Treeview) satır görünümü ---
     stil.configure(
         "Treeview",
-        background=RENKLER["beyaz"],       # Tablo satırlarının temiz beyaz arka planı
-        fieldbackground=RENKLER["beyaz"],  # Boş kalan tablo alanının arka planı
-        foreground=RENKLER["yazi"],        # Satırlardaki koyu mürekkep yazı rengi
-        font=FONTLAR["normal"],            # Modern Century Gothic yazı tipi
-        rowheight=36,                      # Modern, ferah satır yüksekliği
-        borderwidth=0,                     # Eski 3D çerçeveyi tamamen kaldırıyoruz
+        background=RENKLER["beyaz"],
+        fieldbackground=RENKLER["beyaz"],
+        foreground=RENKLER["yazi"],
+        font=FONTLAR["normal"],
+        rowheight=38,
+        borderwidth=0,
         relief="flat",
     )
-    # Tablodan bir oda satırına tıklanınca seçili satır belirgin pastel vizon ve beyaz yazılı olsun.
     stil.map(
         "Treeview",
         background=[("selected", RENKLER["portakal"])],
         foreground=[("selected", RENKLER["beyaz"])],
     )
 
-    # --- Tablo sütun başlıkları (Oda No, Oda Tipi, Kapasite, Gecelik Fiyat) ---
+    # --- Tablo sütun başlıkları ---
     stil.configure(
         "Treeview.Heading",
-        background=RENKLER["deniz"],       # Başlık çubuğu sıcak taş-vizon
-        foreground=RENKLER["beyaz"],       # Başlık yazıları net beyaz
-        font=FONTLAR["kalin"],             # Kalın başlık yazı tipi
-        relief="flat",                     # Düz ve modern görünüm
+        background=RENKLER["deniz"],
+        foreground=RENKLER["beyaz"],
+        font=FONTLAR["kalin"],
+        relief="flat",
         borderwidth=0,
-        padding=(12, 10),                  # Ferah başlık iç boşluğu
+        padding=(12, 10),
     )
-    # Fare tablo başlığının üstüne gelince birkaç ton koyulaşsın.
     stil.map(
         "Treeview.Heading",
         background=[("active", RENKLER["deniz_koyu"])],
     )
 
-    # --- Diğer ekranlarda (ör. AdminPaneli) kullanılan ttk bileşenleri için uyumlu modern stiller ---
+    # --- Diğer ekranlardaki ttk bileşenleri ---
     stil.configure("TNotebook", background=RENKLER["kum"], borderwidth=0)
     stil.configure(
         "TNotebook.Tab",
@@ -443,10 +611,10 @@ def stil_uygula(pencere):
     )
     stil.configure(
         "TScrollbar",
-        background=RENKLER["kum_koyu"],    # Kaydırma tutamacının pastel taş rengi
-        troughcolor=RENKLER["gri_acik"],   # Kaydırma kanalının çok açık krem arka planı
+        background=RENKLER["kum_koyu"],
+        troughcolor=RENKLER["gri_acik"],
         bordercolor=RENKLER["gri_acik"],
-        arrowcolor=RENKLER["deniz"],       # Yukarı/aşağı ok renkleri
+        arrowcolor=RENKLER["deniz"],
         relief="flat",
         borderwidth=0,
     )
