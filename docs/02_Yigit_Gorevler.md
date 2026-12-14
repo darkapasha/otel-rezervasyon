@@ -19,9 +19,9 @@ Müşteri panelinin içi için önerimiz `ttk.Notebook` ile üç sekme: **Odalar
 
 ## 2.1 İlk iş (12 Aralık gece)
 
-- [ ] "Ortak kurulum"u bitir, `python main.py` ekran görüntüsünü gruba at.
-- [ ] `stil.py`'deki renkleri ve yazı tiplerini beğenmediysen değiştir. Herkes oradan okuduğu için tek yerden değişir.
-- [ ] Telifsiz bir Antalya/otel görseli bul (Unsplash, Pexels), **önceden** 800x300 gibi uygun boyuta küçült ve `gorseller/ana.png` olarak kaydet.
+- [x] "Ortak kurulum"u bitir, `python main.py` ekran görüntüsünü gruba at.
+- [x] `stil.py`'deki renkleri ve yazı tiplerini beğenmediysen değiştir. Herkes oradan okuduğu için tek yerden değişir.
+- [x] Telifsiz bir Antalya/otel görseli bul (Unsplash, Pexels), **önceden** 800x300 gibi uygun boyuta küçült ve `gorseller/ana.png` olarak kaydet.
 
 
 **🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
@@ -217,9 +217,9 @@ class MusteriPaneli(BasePanel):
         return messagebox.askyesno("Rezervasyon özeti", metin)
 ```
 
-- [ ] Panel açılınca tüm odalar tabloda görünüyor (`yenile`).
-- [ ] Tarih, kişi ve tip girip "Uygun Oda Ara" → sadece uygun odalar kalıyor.
-- [ ] Hatalı girişte uyarı penceresi çıkıyor, program kapanmıyor.
+- [x] Panel açılınca tüm odalar tabloda görünüyor (`yenile`).
+- [x] Tarih, kişi ve tip girip "Uygun Oda Ara" → sadece uygun odalar kalıyor.
+- [x] Hatalı girişte uyarı penceresi çıkıyor, program kapanmıyor.
 
 
 **🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
@@ -297,9 +297,9 @@ def rezervasyon_yap(self):
     self.ara()      # tablo güncellensin, az önce alınan oda listeden düşsün
 ```
 
-- [ ] Ad, soyad, telefon kutuları.
-- [ ] Onay özetinde oda, giriş, çıkış, gece, gecelik fiyat, (varsa) indirim ve toplam görünüyor. Ödev bunu açıkça istiyor.
-- [ ] Başarılı rezervasyondan sonra rezervasyon numarası gösteriliyor ve form temizleniyor.
+- [x] Ad, soyad, telefon kutuları.
+- [x] Onay özetinde oda, giriş, çıkış, gece, gecelik fiyat, (varsa) indirim ve toplam görünüyor. Ödev bunu açıkça istiyor.
+- [x] Başarılı rezervasyondan sonra rezervasyon numarası gösteriliyor ve form temizleniyor.
 
 
 **🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
@@ -354,10 +354,10 @@ DOSYALARIM (güncel halleri aşağıda):
 
 ## 2.5 Sorgulama ve iptal (13 Aralık öğleden sonra)
 
-- [ ] Rezervasyon numarası kutusu + "Sorgula" butonu → `self.sistem.rezervasyon_bul(no)`.
-- [ ] Bulunursa göster: rezervasyon no, müşteri (`rez.musteri.tam_ad`, telefon), oda bilgisi (`self.sistem.oda_bul(rez.oda_no)`), giriş, çıkış (`tarih_yaz(rez.giris)`), gece (`rez.gece`), toplam, durum.
-- [ ] "İptal Et" butonu: önce `messagebox.askyesno("Emin misiniz?", ...)`, sonra `self.sistem.rezervasyon_iptal(no)`, durum yazısı "iptal" olarak güncellenir.
-- [ ] Olmayan numarada `KayitBulunamadiHatasi` uyarısı çıkıyor.
+- [x] Rezervasyon numarası kutusu + "Sorgula" butonu → `self.sistem.rezervasyon_bul(no)`.
+- [x] Bulunursa göster: rezervasyon no, müşteri (`rez.musteri.tam_ad`, telefon), oda bilgisi (`self.sistem.oda_bul(rez.oda_no)`), giriş, çıkış (`tarih_yaz(rez.giris)`), gece (`rez.gece`), toplam, durum.
+- [x] "İptal Et" butonu: önce `messagebox.askyesno("Emin misiniz?", ...)`, sonra `self.sistem.rezervasyon_iptal(no)`, durum yazısı "iptal" olarak güncellenir.
+- [x] Olmayan numarada `KayitBulunamadiHatasi` uyarısı çıkıyor.
 
 
 **🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
@@ -468,11 +468,11 @@ DOSYALARIM (güncel halleri aşağıda):
 
 ## 2.7 Rapor ve sunum (13 Aralık akşam)
 
-- [ ] Müşteri gereksinim analizi: müşterinin yapabildiği işlemler ve hangi gereksinimi karşıladıkları.
-- [ ] Akış şemaları: genel program akışı, uygun oda arama, rezervasyon oluşturma, rezervasyon iptali. draw.io (app.diagrams.net) ücretsiz; başlangıç/bitiş oval, karar baklava, işlem dikdörtgen, hata durumları ayrı ok.
+- [x] Müşteri gereksinim analizi: müşterinin yapabildiği işlemler ve hangi gereksinimi karşıladıkları.
+- [x] Akış şemaları: genel program akışı, uygun oda arama, rezervasyon oluşturma, rezervasyon iptali. draw.io (app.diagrams.net) ücretsiz; başlangıç/bitiş oval, karar baklava, işlem dikdörtgen, hata durumları ayrı ok.
 - [ ] Ana ekran ve müşteri ekranlarının ekran görüntüleri, her birinin altına 2-3 cümle açıklama.
 - [ ] Müşteri tarafı hata mesajlarının ekran görüntüleri.
-- [ ] Sunumda kendi slaytların: ana ekran, müşteri paneli, oda tipi filtresi.
+- [x] Sunumda kendi slaytların: ana ekran, müşteri paneli, oda tipi filtresi.
 
 
 **🤖 Yapay zekaya yapıştır** (promptu kopyala, en alttaki dosya adlarının altına o dosyaların güncel içeriğini yapıştır ya da dosyaları ekle, gönder. Gelen kodu dosyaya yapıştır, `python main.py` ile dene, çalışıyorsa Commit + Push):
