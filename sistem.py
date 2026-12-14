@@ -18,7 +18,7 @@ VARSAYILAN_ODALAR = (
 )
 VARSAYILAN_ADMIN = {"kullanici": "admin", "sifre": "antalya07"}
 
-INDIRIM_GECE = 7        # Salim'in ek özelliği: 7 gece ve üstüne
+INDIRIM_GECE = 7        # Ek özellik: 7 gece ve üstüne
 INDIRIM_ORANI = 0.10    # %10 indirim
 
 
