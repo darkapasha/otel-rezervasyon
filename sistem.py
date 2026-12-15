@@ -527,18 +527,23 @@ class OtelSistemi:
                  "durum": r.durum} for r in self.rezervasyonlar]
 
     def doluluk(self, tarih):
-        """Seçilen gece için {'dolu': [(oda, rez)], 'bos': [oda], 'oran': yüzde}."""
+        """Seçilen gece için {'dolu': [(oda, rez)], 'bos': [oda], 'bakimda': [oda], 'oran': yüzde}.
+        Bakımdaki odalar ne dolu ne boş sayılır; doluluk oranı kullanılabilir odalara göre hesaplanır."""
         tarih = tarih if isinstance(tarih, date) else tarih_coz(tarih)
-        dolu, bos = [], []
+        dolu, bos, bakimda = [], [], []
         for oda in self.odalar:
+            if oda.bakimda:
+                bakimda.append(oda)
+                continue
             rez = next((r for r in self.rezervasyonlar
                         if r.aktif_mi and r.oda_no == oda.oda_no and r.giris <= tarih < r.cikis), None)
             if rez:
                 dolu.append((oda, rez))
             else:
                 bos.append(oda)
-        oran = round(100 * len(dolu) / len(self.odalar), 1) if self.odalar else 0
-        return {"dolu": dolu, "bos": bos, "oran": oran}
+        kullanilabilir = len(dolu) + len(bos)
+        oran = round(100 * len(dolu) / kullanilabilir, 1) if kullanilabilir else 0
+        return {"dolu": dolu, "bos": bos, "bakimda": bakimda, "oran": oran}
 
     def gunluk_hareketler(self, tarih):
         """Seçilen gün giriş yapacak ve çıkış yapacak aktif rezervasyonlar (admin özet ekranı için)."""

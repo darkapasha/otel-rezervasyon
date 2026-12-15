@@ -579,9 +579,10 @@ class AdminPaneli(BasePanel):
             etiket.configure(text=self.para(deger) if anahtar == "gelir" else str(deger))
         bugun = date.today()
         dol = self.sistem.doluluk(bugun)
+        bakim = f", {len(dol['bakimda'])} bakımda" if dol["bakimda"] else ""
         self.ozet_doluluk.configure(
             text=f"Bugün ({tarih_yaz(bugun)}): {ist['toplam_oda']} odadan {len(dol['dolu'])} dolu, "
-                 f"{len(dol['bos'])} boş  ·  doluluk %{dol['oran']:g}")
+                 f"{len(dol['bos'])} boş{bakim}  ·  doluluk %{dol['oran']:g}")
         self.ozet_cubuk["value"] = dol["oran"]
         hareket = self.sistem.gunluk_hareketler(bugun)
         yorum = self.sistem.yorum_ozeti()
@@ -1204,6 +1205,9 @@ class AdminPaneli(BasePanel):
                                   ("Oda", "Tip", "Kapasite", "Fiyat"), (55, 110, 70, 90))
         kutu.pack(fill="both", expand=True)
         self.bos_tablo = kutu.tablo
+        self.bakim_yazi = tk.Label(sag, text="", font=FONTLAR["kalin"], bg=RENKLER["kum"],
+                                   fg=RENKLER["portakal_koyu"], anchor="w", justify="left", wraplength=400)
+        self.bakim_yazi.pack(fill="x", pady=(6, 0))
 
         alt = self.kart(sayfa, padx=16, pady=10)
         alt.pack(fill="x", pady=(10, 0))
@@ -1240,11 +1244,17 @@ class AdminPaneli(BasePanel):
         for sira, oda in enumerate(sonuc["bos"]):
             self.bos_tablo.insert("", "end", tags=self.satir_etiketi(sira),
                                   values=(oda.oda_no, oda.tip, oda.kapasite, self.para(oda.fiyat)))
-        toplam = len(sonuc["dolu"]) + len(sonuc["bos"])
+        kullanilabilir = len(sonuc["dolu"]) + len(sonuc["bos"])
         self.dolu_baslik.configure(text=f"Dolu Odalar ({len(sonuc['dolu'])})")
         self.bos_baslik.configure(text=f"Boş Odalar ({len(sonuc['bos'])})")
+        bakimdakiler = sonuc["bakimda"]
+        self.bakim_yazi.configure(
+            text=f"Bakımdaki odalar ({len(bakimdakiler)}): " + ", ".join(f"{o.oda_no} ({o.tip})" for o in bakimdakiler)
+            if bakimdakiler else "")
+        bakim = f" ({len(bakimdakiler)} oda bakımda)" if bakimdakiler else ""
         self.doluluk_yazi.configure(
-            text=f"{toplam} odadan {len(sonuc['dolu'])} tanesi dolu, doluluk oranı %{sonuc['oran']:g}",
+            text=f"Kullanılabilir {kullanilabilir} odadan {len(sonuc['dolu'])} tanesi dolu{bakim}, "
+                 f"doluluk oranı %{sonuc['oran']:g}",
             fg=RENKLER["kirmizi"] if sonuc["oran"] >= 80 else RENKLER["yazi"])
         self.doluluk_cubuk["value"] = sonuc["oran"]
 

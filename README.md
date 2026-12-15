@@ -15,7 +15,7 @@ Ek özellikler:
 - **Ekstra hizmetler:** kahvaltı (kişi/gece), havalimanı transferi, spa paketi (kişi başı) rezervasyona eklenebilir.
 - **Rezervasyon fişi:** rezervasyondan sonra ve sorgulamada fiş gösterilir, `.txt` olarak kaydedilebilir.
 - **Giriş / çıkış (check-in / check-out):** rezervasyon durumu Bekliyor → Konaklıyor → Tamamlandı olarak ilerler.
-- **Oda bakımda:** bakımdaki oda aramada çıkmaz, rezervasyon alınmaz.
+- **Oda bakımda:** bakımdaki oda aramada çıkmaz, rezervasyon alınmaz; doluluk ekranında ayrı gösterilir ve doluluk oranı kullanılabilir odalara göre hesaplanır.
 - **İşlem kaydı:** kim, ne zaman, ne yaptı `data/islem_kaydi.json` dosyasında tutulur; yönetim panelinden aranabilir.
 Tüm veriler `data/` klasöründeki JSON dosyalarında saklanır; program kapanıp açılınca kaybolmaz.
 
@@ -65,7 +65,7 @@ Arayüz olmadan çekirdek mantığı hızlıca test etmek için:
 python test_sistem.py
 ```
 
-Sonunda "154/154 test geçti." yazmalı.
+Sonunda "156/156 test geçti." yazmalı.
 
 ## Yönetici girişi
 

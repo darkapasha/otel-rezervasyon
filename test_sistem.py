@@ -231,6 +231,11 @@ kontrol("Bakımdaki oda aramada çıkmıyor", 202 not in [o.oda_no for o in sist
 dene("Bakımdaki odaya rezervasyon", GecersizGirisHatasi,
      sistem.rezervasyon_olustur, "Ali", "Kaya", "05551112233", 202, gun(40), gun(42), 2)
 dene("Zaten bakımda olan oda", GecersizGirisHatasi, sistem.oda_bakim_ayarla, 202, True)
+dol = sistem.doluluk(gun(40))
+kontrol("Doluluk: bakımdaki oda ayrı listede", [o.oda_no for o in dol["bakimda"]] == [202]
+        and all(o.oda_no != 202 for o in dol["bos"]), [o.oda_no for o in dol["bakimda"]])
+kontrol("Doluluk oranı kullanılabilir odalara göre", dol["oran"] == round(100 * len(dol["dolu"])
+        / (len(sistem.odalar) - 1), 1), dol["oran"])
 dene("Oda 202 bakımdan çıktı", BASARILI, sistem.oda_bakim_ayarla, 202, False)
 kontrol("Bakımdan çıkan oda yine aramada", 202 in [o.oda_no for o in sistem.uygun_odalari_bul(gun(40), gun(42), 2)])
 konuk2 = sistem.rezervasyon_olustur("Sena", "Gül", "05321110002", 203, gun(0), gun(2), 2)
