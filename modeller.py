@@ -26,11 +26,12 @@ def tarih_yaz(gun):
 
 
 class Oda:
-    def __init__(self, oda_no, tip, kapasite, fiyat):
+    def __init__(self, oda_no, tip, kapasite, fiyat, bakimda=False):
         self.oda_no = oda_no        # setter'lar aşağıda kontrol eder
         self.tip = tip
         self.kapasite = kapasite
         self.fiyat = fiyat
+        self.bakimda = bool(bakimda)    # bakımdaki oda aramada çıkmaz, rezervasyon alınmaz
 
     # --- Encapsulation: geçersiz değer nesneye hiç giremez ---
     @property
@@ -74,11 +75,12 @@ class Oda:
         self._fiyat = deger
 
     def to_dict(self):
-        return {"oda_no": self.oda_no, "tip": self.tip, "kapasite": self.kapasite, "fiyat": self.fiyat}
+        return {"oda_no": self.oda_no, "tip": self.tip, "kapasite": self.kapasite, "fiyat": self.fiyat,
+                "bakimda": self.bakimda}
 
     @classmethod
     def from_dict(cls, d):
-        return cls(d["oda_no"], d["tip"], d["kapasite"], d["fiyat"])
+        return cls(d["oda_no"], d["tip"], d["kapasite"], d["fiyat"], d.get("bakimda", False))
 
     def __str__(self):
         return f"Oda {self.oda_no} ({self.tip}, {self.kapasite} kişi, {self.fiyat:.0f} TL)"
@@ -116,10 +118,15 @@ class Musteri:
 
 
 class Rezervasyon:
+    # Durumlar: rezervasyon yapılınca "aktif" (misafir bekleniyor), girişte "konakliyor",
+    # çıkışta "tamamlandi". "iptal" dışındaki her durum odayı o tarihlerde dolu tutar.
     AKTIF = "aktif"
+    KONAKLIYOR = "konakliyor"
+    TAMAMLANDI = "tamamlandi"
     IPTAL = "iptal"
+    DURUM_YAZILARI = {AKTIF: "Bekliyor", KONAKLIYOR: "Konaklıyor", TAMAMLANDI: "Tamamlandı", IPTAL: "İptal"}
 
-    def __init__(self, rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum=AKTIF):
+    def __init__(self, rez_no, musteri, oda_no, giris, cikis, kisi, toplam, durum=AKTIF, ekstralar=()):
         self.rez_no = rez_no
         self.musteri = musteri          # Musteri nesnesi (composition)
         self.oda_no = int(oda_no)
@@ -127,7 +134,10 @@ class Rezervasyon:
         self.cikis = cikis              # date nesnesi
         self.kisi = int(kisi)
         self.toplam = float(toplam)
+        if durum not in Rezervasyon.DURUM_YAZILARI:
+            raise GecersizGirisHatasi(f"Bilinmeyen rezervasyon durumu: {durum}")
         self.durum = durum
+        self.ekstralar = list(ekstralar)    # seçilen ekstra hizmetlerin kodları: ["kahvalti", "spa"]
 
     @property
     def gece(self):
@@ -136,7 +146,13 @@ class Rezervasyon:
 
     @property
     def aktif_mi(self):
-        return self.durum == Rezervasyon.AKTIF
+        """İptal edilmemiş her rezervasyon (bekliyor, konaklıyor, tamamlandı) geçerlidir:
+        odayı o tarihlerde tutar ve gelire sayılır."""
+        return self.durum != Rezervasyon.IPTAL
+
+    @property
+    def durum_yazisi(self):
+        return Rezervasyon.DURUM_YAZILARI[self.durum]
 
     def cakisiyor_mu(self, giris, cikis):
         """Bu rezervasyon [giris, cikis) aralığıyla çakışıyor mu? Çıkış günü yeni giriş yapılabilir."""
@@ -146,13 +162,15 @@ class Rezervasyon:
         d = {"rez_no": self.rez_no}
         d.update(self.musteri.to_dict())
         d.update({"oda_no": self.oda_no, "giris": tarih_yaz(self.giris), "cikis": tarih_yaz(self.cikis),
-                  "kisi": self.kisi, "gece": self.gece, "toplam": self.toplam, "durum": self.durum})
+                  "kisi": self.kisi, "gece": self.gece, "toplam": self.toplam, "durum": self.durum,
+                  "ekstralar": self.ekstralar})
         return d
 
     @classmethod
     def from_dict(cls, d):
         return cls(d["rez_no"], Musteri.from_dict(d), d["oda_no"], tarih_coz(d["giris"]),
-                   tarih_coz(d["cikis"]), d["kisi"], d["toplam"], d.get("durum", cls.AKTIF))
+                   tarih_coz(d["cikis"]), d["kisi"], d["toplam"], d.get("durum", cls.AKTIF),
+                   d.get("ekstralar", []))
 
     def __str__(self):
         return f"{self.rez_no}: {self.musteri.tam_ad}, oda {self.oda_no}, {tarih_yaz(self.giris)} - {tarih_yaz(self.cikis)}"

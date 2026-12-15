@@ -1,14 +1,17 @@
 # Müşterilerin odaları incelediği, uygun oda aradığı, rezervasyon yaptığı,
 # rezervasyonunu sorguladığı ve iptal ettiği pürüzsüz dalga panelli modern ekran (MusteriPaneli).
+import calendar                        # Doluluk takviminde ayın gün sayısı ve ilk günü için
 from datetime import date, timedelta   # Varsayılan giriş (yarın) ve çıkış (+3 gün) tarihlerini üretmek için
 import tkinter as tk                   # Standart Tkinter arayüz bileşenleri
-from tkinter import messagebox, ttk    # Onay özeti, iptal onayı ve tablo (Treeview) + kaydırma çubuğu
+from tkinter import filedialog, messagebox, ttk  # Fiş kaydetme, onay/iptal pencereleri, tablo + kaydırma
 
 from arayuz_ana import BasePanel       # Ortak panel sınıfı
 from hatalar import OtelHatasi         # Yorum formunda sadece kendi hatalarımızı yakalamak için
-from modeller import ODA_TIPLERI, YORUM_EN_UZUN, YORUM_TURLERI, tarih_yaz  # Oda tipleri, yorum türleri, tarih biçimi
+from modeller import ODA_TIPLERI, YORUM_EN_UZUN, YORUM_TURLERI, Rezervasyon, tarih_yaz
+from sistem import BIRIM_YAZILARI, EKSTRA_HIZMETLER, SEZON_ZAMMI  # Ekstra hizmet listesi ve sezon zammı
 from stil import (                     # Merkezi pastel tema, satır içi hata kartı ve modern bileşenler
     FONTLAR,
+    OTEL_ADI,
     RENKLER,
     InlineHataKarti,
     ModernGiris,
@@ -25,6 +28,159 @@ ODA_ACIKLAMALARI = {
     "Aile Odası": "Aileler için geniş yaşam alanı, rahat oturma köşesi ve yüksek kapasite.",
     "Suit": "Panoramik deniz manzaralı teras, lüks salon ve üst düzey otel deneyimi.",
 }
+
+
+AY_ADLARI = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim",
+             "Kasım", "Aralık")
+GUN_KISALTMALARI = ("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz")
+
+
+class TakvimPenceresi(tk.Toplevel):
+    """Seçilen odanın aylık doluluk takvimi. Dolu geceler kırmızı görünür. Takvimden giriş ve çıkış
+    günü seçilirse tarihler rezervasyon formuna aktarılır."""
+
+    def __init__(self, panel, oda):
+        super().__init__(panel)
+        self.panel = panel                  # MusteriPaneli: sistem ve form alanları için
+        self.oda = oda
+        bugun = date.today()
+        self.yil, self.ay = bugun.year, bugun.month
+        self.secim_giris = None
+        self.secim_cikis = None
+
+        self.title(f"Oda {oda.oda_no} - Doluluk Takvimi")
+        self.configure(bg=RENKLER["beyaz"])
+        self.resizable(False, False)
+        self.transient(panel.uygulama)
+        self.grab_set()
+
+        govde = tk.Frame(self, bg=RENKLER["beyaz"], padx=22, pady=16)
+        govde.pack()
+        tk.Label(govde, text=f"Oda {oda.oda_no}  ·  {oda.tip}", font=FONTLAR["alt_baslik"],
+                 bg=RENKLER["beyaz"], fg=RENKLER["yazi"]).pack(anchor="w")
+        tk.Label(govde, text="Kırmızı günler dolu. Giriş gününe, sonra çıkış gününe tıklayın.",
+                 font=FONTLAR["kucuk"], bg=RENKLER["beyaz"], fg=RENKLER["soluk_yazi"]).pack(anchor="w", pady=(0, 8))
+
+        gezinme = tk.Frame(govde, bg=RENKLER["beyaz"])
+        gezinme.pack(fill="x", pady=(0, 6))
+        self.geri_btn = panel.buton(gezinme, "‹", lambda: self.ay_degistir(-1), renk=RENKLER["deniz"])
+        self.geri_btn.pack(side="left")
+        panel.buton(gezinme, "›", lambda: self.ay_degistir(1), renk=RENKLER["deniz"]).pack(side="right")
+        self.ay_etiketi = tk.Label(gezinme, text="", font=FONTLAR["alt_baslik"], bg=RENKLER["beyaz"],
+                                   fg=RENKLER["deniz"])
+        self.ay_etiketi.pack(side="left", expand=True)
+
+        self.izgara = tk.Frame(govde, bg=RENKLER["beyaz"])
+        self.izgara.pack()
+
+        aciklama = tk.Frame(govde, bg=RENKLER["beyaz"])
+        aciklama.pack(fill="x", pady=(10, 0))
+        for yazi, arka, on in (("Boş", RENKLER["beyaz"], RENKLER["yazi"]),
+                               ("Dolu", RENKLER["kirmizi_acik"], RENKLER["kirmizi"]),
+                               ("Seçim", RENKLER["portakal"], RENKLER["beyaz"]),
+                               ("Geçmiş", RENKLER["gri_acik"], RENKLER["soluk_yazi"])):
+            tk.Label(aciklama, text=f" {yazi} ", font=FONTLAR["kucuk"], bg=arka, fg=on, padx=6,
+                     highlightthickness=1, highlightbackground=RENKLER["gri_kenar"]).pack(side="left", padx=(0, 8))
+
+        self.secim_etiketi = tk.Label(govde, text="", font=FONTLAR["kalin"], bg=RENKLER["beyaz"],
+                                      fg=RENKLER["yazi"], anchor="w", justify="left")
+        self.secim_etiketi.pack(fill="x", pady=(10, 4))
+        alt = tk.Frame(govde, bg=RENKLER["beyaz"])
+        alt.pack(fill="x")
+        self.aktar_btn = panel.buton(alt, "BU TARİHLERLE DEVAM ET  →", self.tarihleri_aktar)
+        self.aktar_btn.pack(side="right")
+        panel.buton(alt, "KAPAT", self.destroy, renk=RENKLER["soluk_yazi"],
+                    hover_renk=RENKLER["yazi"]).pack(side="right", padx=8)
+        self.ciz()
+        self.update_idletasks()                 # ana pencerenin ortasında açılsın
+        ana = panel.uygulama
+        self.geometry(f"+{ana.winfo_rootx() + max(0, (ana.winfo_width() - self.winfo_width()) // 2)}"
+                      f"+{ana.winfo_rooty() + max(0, (ana.winfo_height() - self.winfo_height()) // 2)}")
+
+    def ay_degistir(self, fark):
+        ay = self.ay + fark
+        yil = self.yil + (ay - 1) // 12
+        ay = (ay - 1) % 12 + 1
+        bugun = date.today()
+        if (yil, ay) < (bugun.year, bugun.month):       # geçmiş aylara gidilmez
+            return
+        self.yil, self.ay = yil, ay
+        self.ciz()
+
+    def ciz(self):
+        """Ayın günlerini 7 sütunlu ızgaraya dizer; her günün rengi OtelSistemi.oda_takvimi'nden gelir."""
+        for parca in self.izgara.winfo_children():
+            parca.destroy()
+        self.ay_etiketi.configure(text=f"{AY_ADLARI[self.ay - 1]} {self.yil}")
+        bugun = date.today()
+        self.geri_btn.configure(state="disabled" if (self.yil, self.ay) == (bugun.year, bugun.month) else "normal")
+        for sutun, ad in enumerate(GUN_KISALTMALARI):
+            tk.Label(self.izgara, text=ad, font=FONTLAR["kalin"], bg=RENKLER["beyaz"], fg=RENKLER["soluk_yazi"],
+                     width=5).grid(row=0, column=sutun, pady=(0, 4))
+        takvim = self.panel.sistem.oda_takvimi(self.oda.oda_no, self.yil, self.ay)
+        ilk_gun_sutunu = calendar.monthrange(self.yil, self.ay)[0]       # 0 = Pazartesi
+        for gun, durum in takvim.items():
+            tarih = date(self.yil, self.ay, gun)
+            secili = self.secim_giris and (tarih == self.secim_giris or
+                                           (self.secim_cikis and self.secim_giris <= tarih <= self.secim_cikis))
+            if secili:
+                arka, on = RENKLER["portakal"], RENKLER["beyaz"]
+            elif durum == "dolu":
+                arka, on = RENKLER["kirmizi_acik"], RENKLER["kirmizi"]
+            elif durum == "gecmis":
+                arka, on = RENKLER["gri_acik"], RENKLER["soluk_yazi"]
+            else:
+                arka, on = RENKLER["beyaz"], RENKLER["yazi"]
+            hucre = tk.Label(self.izgara, text=str(gun), width=5, height=2, bg=arka, fg=on,
+                             font=FONTLAR["kalin"] if tarih == bugun else FONTLAR["normal"],
+                             highlightthickness=2 if tarih == bugun else 1,
+                             highlightbackground=RENKLER["deniz"] if tarih == bugun else RENKLER["gri_kenar"],
+                             cursor="arrow" if durum == "gecmis" else "hand2")
+            sira = (ilk_gun_sutunu + gun - 1) // 7 + 1
+            hucre.grid(row=sira, column=(ilk_gun_sutunu + gun - 1) % 7, padx=1, pady=1)
+            if durum != "gecmis":
+                hucre.bind("<Button-1>", lambda _e, t=tarih, d=durum: self.gun_tiklandi(t, d))
+        self._secim_yazisini_guncelle()
+
+    def gun_tiklandi(self, tarih, durum):
+        """İlk tık giriş günü (boş olmalı), ikinci tık çıkış günü. Aradaki geceler boş olmalı."""
+        if self.secim_giris is None or self.secim_cikis is not None or tarih <= self.secim_giris:
+            if durum == "dolu":
+                self._secim_yazisini_guncelle("Bu gece dolu, giriş günü olarak seçilemez.")
+                return
+            self.secim_giris, self.secim_cikis = tarih, None
+        elif not self.panel.sistem.oda_musait_mi(self.oda.oda_no, self.secim_giris, tarih):
+            self._secim_yazisini_guncelle("Seçtiğiniz aralıkta dolu gece var. Başka bir çıkış günü seçin.")
+            return
+        else:
+            self.secim_cikis = tarih
+        self.ciz()
+
+    def _secim_yazisini_guncelle(self, hata=""):
+        if hata:
+            self.secim_etiketi.configure(text=hata, fg=RENKLER["kirmizi"])
+        elif self.secim_giris and self.secim_cikis:
+            gece = (self.secim_cikis - self.secim_giris).days
+            self.secim_etiketi.configure(text=f"Giriş {tarih_yaz(self.secim_giris)}  ·  Çıkış "
+                                              f"{tarih_yaz(self.secim_cikis)}  ·  {gece} gece", fg=RENKLER["yesil"])
+        elif self.secim_giris:
+            self.secim_etiketi.configure(text=f"Giriş {tarih_yaz(self.secim_giris)}  ·  şimdi çıkış gününe tıklayın",
+                                         fg=RENKLER["yazi"])
+        else:
+            self.secim_etiketi.configure(text="Henüz tarih seçilmedi.", fg=RENKLER["soluk_yazi"])
+        self.aktar_btn.configure(state="normal" if self.secim_giris and self.secim_cikis else "disabled")
+
+    def tarihleri_aktar(self):
+        if not (self.secim_giris and self.secim_cikis):
+            return
+        giris, cikis = tarih_yaz(self.secim_giris), tarih_yaz(self.secim_cikis)
+        for kutu, deger in ((self.panel.giris, giris), (self.panel.cikis, cikis),
+                            (self.panel.rez_giris, giris), (self.panel.rez_cikis, cikis)):
+            kutu.delete(0, "end")
+            kutu.insert(0, deger)
+        self.destroy()
+        self.panel._sekme_sec(1)
+        self.panel._ucret_onizleme_guncelle()
 
 
 class MusteriPaneli(BasePanel):
@@ -252,6 +408,9 @@ class MusteriPaneli(BasePanel):
             hover_renk=RENKLER["portakal_koyu"],
         )
         self.liste_gecis_btn.configure(padx=14, pady=9)
+        self.takvim_btn = self.buton(self.liste_tuval, "DOLULUK TAKVİMİ", self.takvim_goster,
+                                     renk=RENKLER["deniz"], hover_renk=RENKLER["deniz_koyu"])
+        self.takvim_btn.configure(padx=14, pady=7)
         self._liste_onizleme_veri = ("Suit", "Suit", "", ODA_ACIKLAMALARI["Suit"])
         self.liste_tuval.bind("<Configure>", lambda _e: self._liste_onizleme_ciz())
 
@@ -311,6 +470,7 @@ class MusteriPaneli(BasePanel):
             justify="center",
         )
         self.liste_tuval.create_window(cx, y + 116, window=self.liste_gecis_btn)
+        self.liste_tuval.create_window(cx, y + 160, window=self.takvim_btn)
 
     def _tip_secimi_degisti(self, secilen_tip):
         self.arama_hata.gizle()
@@ -390,11 +550,27 @@ class MusteriPaneli(BasePanel):
         tk.Label(form_kutu, text="Kişi Sayısı", bg=RENKLER["kum"], fg=RENKLER["yazi"], font=FONTLAR["kalin"]).grid(
             row=1, column=2, padx=(18, 8), pady=8, sticky="w"
         )
-        self.rez_kisi = ModernSayac(form_kutu, min_deger=1, max_deger=6, baslangic=2)
+        self.rez_kisi = ModernSayac(form_kutu, min_deger=1, max_deger=6, baslangic=2,
+                                    degisince=self._ucret_onizleme_guncelle)
         self.rez_kisi.grid(row=1, column=3, padx=6, pady=8, sticky="w")
 
         self.rez_giris = self._form_satiri(form_kutu, "Giriş (GG.AA.YYYY)", 2, 0)
         self.rez_cikis = self._form_satiri(form_kutu, "Çıkış (GG.AA.YYYY)", 2, 2)
+
+        # Ekstra hizmetler: seçilince ücret önizlemesine anında eklenir
+        tk.Label(form_kutu, text="Ekstra Hizmetler", bg=RENKLER["kum"], fg=RENKLER["yazi"],
+                 font=FONTLAR["kalin"]).grid(row=3, column=0, pady=8, sticky="nw")
+        ekstra_kutu = tk.Frame(form_kutu, bg=RENKLER["kum"])
+        ekstra_kutu.grid(row=3, column=1, columnspan=3, padx=6, pady=4, sticky="w")
+        self.ekstra_secimleri = {}
+        for kod, hizmet in EKSTRA_HIZMETLER.items():
+            secim = tk.BooleanVar(value=False)
+            tk.Checkbutton(ekstra_kutu, variable=secim, command=self._ucret_onizleme_guncelle,
+                           text=f"{hizmet['ad']} ({self._para_yaz(hizmet['fiyat'])} / {BIRIM_YAZILARI[hizmet['birim']]})",
+                           font=FONTLAR["normal"], bg=RENKLER["kum"], activebackground=RENKLER["kum"],
+                           fg=RENKLER["yazi"], selectcolor=RENKLER["beyaz"], highlightthickness=0, bd=0,
+                           cursor="hand2").pack(anchor="w", pady=1)
+            self.ekstra_secimleri[kod] = secim
 
         self.rez_giris.bind("<KeyRelease>", self._ucret_onizleme_guncelle)
         self.rez_cikis.bind("<KeyRelease>", self._ucret_onizleme_guncelle)
@@ -594,6 +770,7 @@ class MusteriPaneli(BasePanel):
         self.sorgu_kisi = self._sorgu_satiri(kart_icerik, "Kişi Sayısı:", 3, 2)
         self.sorgu_toplam = self._sorgu_satiri(kart_icerik, "Toplam Ücret:", 4, 2)
         self.sorgu_toplam.configure(fg=RENKLER["deniz"], font=FONTLAR["alt_baslik"])
+        self.sorgu_ekstra = self._sorgu_satiri(kart_icerik, "Ekstralar:", 5, 0)
 
         kart_alt = tk.Frame(sag_detay, bg=RENKLER["kum"])
         kart_alt.pack(fill="x", side="bottom", pady=(10, 0))
@@ -616,6 +793,9 @@ class MusteriPaneli(BasePanel):
         )
         self.iptal_btn.configure(padx=20, pady=9)
         self.iptal_btn.pack(side="right")
+        self.fis_btn = self.buton(kart_alt, "FİŞİ GÖSTER", self._sorgulanan_fisi_goster, renk=RENKLER["deniz"])
+        self.fis_btn.configure(padx=16, pady=9)
+        self.fis_btn.pack(side="right", padx=10)
         self._iptal_butonunu_ayarla(False)
         self._sorgu_sol_paneli_ciz()
 
@@ -908,6 +1088,8 @@ class MusteriPaneli(BasePanel):
         self.onizleme_etiketi.configure(text="Ücreti görmek için oda seçip geçerli tarih girin.")
 
     def _rezervasyon_formunu_temizle(self):
+        for secim in self.ekstra_secimleri.values():
+            secim.set(False)
         self.ad.delete(0, "end")
         self.soyad.delete(0, "end")
         self.telefon.delete(0, "end")
@@ -916,6 +1098,12 @@ class MusteriPaneli(BasePanel):
     # =========================================================================
     # SORGU KARTI YÖNETİMİ
     # =========================================================================
+    def _sorgulanan_fisi_goster(self):
+        if not self.sorgulanan_rez_no:
+            self.sorgu_hata.goster("Önce rezervasyon numaranızla sorgulama yapın.", baslik="Sorgulama Gerekli")
+            return
+        self.fis_penceresi_goster(self.sorgulanan_rez_no)
+
     def _iptal_butonunu_ayarla(self, etkin):
         if etkin:
             self.iptal_btn.configure(state="normal", bg=RENKLER["kirmizi"], cursor="hand2")
@@ -934,6 +1122,7 @@ class MusteriPaneli(BasePanel):
             self.sorgu_gece,
             self.sorgu_kisi,
             self.sorgu_toplam,
+            self.sorgu_ekstra,
         ):
             etiket.configure(text="-")
 
@@ -973,34 +1162,26 @@ class MusteriPaneli(BasePanel):
         self.sorgu_kisi.configure(text=f"{rez.kisi} kişi")
         self.sorgu_toplam.configure(text=self._para_yaz(rez.toplam))
 
-        if rez.aktif_mi:
-            self.sorgu_durum.configure(text="AKTİF", fg=RENKLER["yesil"])
-            self.sorgu_alt_bilgi.configure(
-                text="Bu rezervasyon aktif durumda. İsterseniz iptal edebilirsiniz.",
-                fg=RENKLER["soluk_yazi"],
-            )
-            self._sorgu_panel_veri = {
-                "rez_no": rez.rez_no,
-                "rozet": "AKTİF",
-                "rozet_bg": RENKLER["yesil_acik"],
-                "rozet_fg": RENKLER["yesil"],
-                "foto_tip": oda_tipi,
-            }
-            self._iptal_butonunu_ayarla(True)
-        else:
-            self.sorgu_durum.configure(text="İPTAL EDİLDİ", fg=RENKLER["kirmizi"])
-            self.sorgu_alt_bilgi.configure(
-                text="Bu rezervasyon daha önce iptal edilmiştir.",
-                fg=RENKLER["soluk_yazi"],
-            )
-            self._sorgu_panel_veri = {
-                "rez_no": rez.rez_no,
-                "rozet": "İPTAL EDİLDİ",
-                "rozet_bg": RENKLER["kirmizi_acik"],
-                "rozet_fg": RENKLER["kirmizi"],
-                "foto_tip": oda_tipi,
-            }
-            self._iptal_butonunu_ayarla(False)
+        self.sorgu_ekstra.configure(
+            text=", ".join(EKSTRA_HIZMETLER[k]["ad"] for k in rez.ekstralar if k in EKSTRA_HIZMETLER) or "Yok")
+
+        # Durum: rozet yazısı, renkler ve alttaki açıklama (iptal sadece "Bekliyor" durumunda yapılabilir)
+        rozetler = {
+            Rezervasyon.AKTIF: ("BEKLİYOR", RENKLER["yesil_acik"], RENKLER["yesil"],
+                                "Rezervasyonunuz onaylı, sizi bekliyoruz. İsterseniz iptal edebilirsiniz."),
+            Rezervasyon.KONAKLIYOR: ("KONAKLIYOR", RENKLER["deniz_acik"], RENKLER["deniz"],
+                                     "Şu an otelimizde konaklıyorsunuz. İyi tatiller!"),
+            Rezervasyon.TAMAMLANDI: ("TAMAMLANDI", RENKLER["gri_acik"], RENKLER["soluk_yazi"],
+                                     "Konaklamanız tamamlandı. Bizi tercih ettiğiniz için teşekkürler."),
+            Rezervasyon.IPTAL: ("İPTAL EDİLDİ", RENKLER["kirmizi_acik"], RENKLER["kirmizi"],
+                                "Bu rezervasyon daha önce iptal edilmiştir."),
+        }
+        rozet, rozet_bg, rozet_fg, aciklama = rozetler[rez.durum]
+        self.sorgu_durum.configure(text=rozet, fg=rozet_fg)
+        self.sorgu_alt_bilgi.configure(text=aciklama, fg=RENKLER["soluk_yazi"])
+        self._sorgu_panel_veri = {"rez_no": rez.rez_no, "rozet": rozet, "rozet_bg": rozet_bg,
+                                  "rozet_fg": rozet_fg, "foto_tip": oda_tipi}
+        self._iptal_butonunu_ayarla(rez.durum == Rezervasyon.AKTIF)
 
         self._sorgu_sol_paneli_ciz()
 
@@ -1035,6 +1216,19 @@ class MusteriPaneli(BasePanel):
         self._arama_bilgilerini_kopyala()
         self._ucret_onizleme_guncelle()
 
+    def takvim_goster(self):
+        """Tabloda seçili odanın doluluk takvimini açar."""
+        if self.secili_oda_no is None or not self.tablo.selection():
+            self.arama_hata.goster("Takvimi görmek için önce tablodan bir oda seçin.", baslik="Oda Seçimi Gerekli",
+                                   pack_kwargs={"padx": 22})
+            return
+        try:
+            oda = self.sistem.oda_bul(self.secili_oda_no)
+        except OtelHatasi as e:
+            self.arama_hata.goster(e, pack_kwargs={"padx": 22})
+            return
+        TakvimPenceresi(self, oda)
+
     def _rezervasyona_gec(self):
         secili = self.tablo.selection()
         if not secili:
@@ -1056,75 +1250,89 @@ class MusteriPaneli(BasePanel):
             return
 
         try:
-            gece, ara_toplam, indirim, toplam = self.sistem.ucret_hesapla(
-                self.secili_oda_no, giris_metni, cikis_metni
-            )
-            oda = self.sistem.oda_bul(self.secili_oda_no)
+            detay = self.sistem.ucret_detayi(self.secili_oda_no, giris_metni, cikis_metni,
+                                             self.rez_kisi.get().strip() or 1, self._secili_ekstralar())
         except Exception:
             self.onizleme_etiketi.configure(text="")
             return
+        self.onizleme_etiketi.configure(text=self._ucret_dokumu(detay))
 
-        if indirim:
-            metin = (
-                f"{gece} gece x {self._para_yaz(oda.fiyat)} = {self._para_yaz(ara_toplam)}\n"
-                f"Uzun konaklama indirimi: -{self._para_yaz(indirim)}   |   Toplam: {self._para_yaz(toplam)}"
-            )
-        else:
-            metin = f"{gece} gece x {self._para_yaz(oda.fiyat)} = {self._para_yaz(toplam)}"
-        self.onizleme_etiketi.configure(text=metin)
+    def _secili_ekstralar(self):
+        return [kod for kod, secim in self.ekstra_secimleri.items() if secim.get()]
+
+    def _ucret_dokumu(self, d):
+        """Ücret önizlemesi ve onay özeti için kalem kalem döküm metni."""
+        satirlar = [f"{d['gece']} gece x {self._para_yaz(d['gecelik'])} = {self._para_yaz(d['normal_tutar'])}"]
+        if d["sezon_farki"]:
+            satirlar.append(f"Yaz sezonu (%{SEZON_ZAMMI * 100:.0f}, {d['sezon_gece']} gece): "
+                            f"+{self._para_yaz(d['sezon_farki'])}")
+        if d["indirim"]:
+            satirlar.append(f"7+ gece indirimi: -{self._para_yaz(d['indirim'])}")
+        for ad, adet, tutar in d["ekstra_kalemleri"]:
+            satirlar.append(f"{ad} x{adet}: +{self._para_yaz(tutar)}")
+        satirlar.append(f"TOPLAM: {self._para_yaz(d['toplam'])}")
+        return "\n".join(satirlar)
 
     def _basari_penceresi_goster(self, rez_no):
+        self.fis_penceresi_goster(rez_no, yeni=True)
+
+    def fis_penceresi_goster(self, rez_no, yeni=False):
+        """Rezervasyon fişini gösterir; istenirse .txt dosyası olarak kaydedilir."""
+        try:
+            fis = self.sistem.rezervasyon_fisi(rez_no, OTEL_ADI)
+        except OtelHatasi as e:
+            messagebox.showwarning("Fiş", str(e))
+            return
         pencere = tk.Toplevel(self)
-        pencere.title("Rezervasyon Alındı")
+        pencere.title(f"Rezervasyon Fişi - {rez_no}")
         pencere.configure(bg=RENKLER["kum"])
         pencere.resizable(False, False)
         pencere.transient(self.uygulama)
         pencere.grab_set()
 
-        genislik, yukseklik = 440, 255
-        ana_x = self.uygulama.winfo_rootx()
-        ana_y = self.uygulama.winfo_rooty()
-        x = ana_x + max(0, (self.uygulama.winfo_width() - genislik) // 2)
-        y = ana_y + max(0, (self.uygulama.winfo_height() - yukseklik) // 2)
-        pencere.geometry(f"{genislik}x{yukseklik}+{x}+{y}")
-
-        kart = tk.Frame(pencere, bg=RENKLER["kart"], padx=22, pady=20)
+        kart = tk.Frame(pencere, bg=RENKLER["kart"], padx=22, pady=16)
         kart.pack(fill="both", expand=True, padx=14, pady=14)
+        if yeni:
+            tk.Label(kart, text="Rezervasyonunuz alındı!", font=FONTLAR["baslik"], bg=RENKLER["kart"],
+                     fg=RENKLER["yesil"]).pack(pady=(0, 2))
+            tk.Label(kart, text=f"Rezervasyon numaranız: {rez_no}  ·  sorgulama ve iptal için not alın.",
+                     font=FONTLAR["normal"], bg=RENKLER["kart"], fg=RENKLER["yazi"]).pack(pady=(0, 10))
 
-        tk.Label(
-            kart,
-            text="Rezervasyonunuz alındı!",
-            font=FONTLAR["baslik"],
-            bg=RENKLER["kart"],
-            fg=RENKLER["yesil"],
-        ).pack(pady=(2, 8))
+        # Fiş, hizaları bozulmasın diye eş aralıklı (monospace) yazı tipiyle gösterilir
+        satir_sayisi = fis.count("\n") + 1
+        fis_kutusu = tk.Text(kart, width=46, height=satir_sayisi, wrap="none", font=("Courier New", 10), bg=RENKLER["beyaz"],
+                             fg=RENKLER["yazi"], relief="flat", bd=0, padx=12, pady=10, highlightthickness=1,
+                             highlightbackground=RENKLER["gri_kenar"])
+        fis_kutusu.insert("1.0", fis)
+        fis_kutusu.configure(state="disabled")
+        fis_kutusu.pack()
 
-        tk.Label(
-            kart,
-            text="Rezervasyon numaranız:",
-            font=FONTLAR["normal"],
-            bg=RENKLER["kart"],
-            fg=RENKLER["yazi"],
-        ).pack()
+        bilgi = tk.Label(kart, text="", font=FONTLAR["kucuk"], bg=RENKLER["kart"], fg=RENKLER["yesil"])
+        bilgi.pack(pady=(6, 4))
 
-        tk.Label(
-            kart,
-            text=f"  {rez_no}  ",
-            font=FONTLAR["buyuk_sayi"],
-            bg=RENKLER["deniz_acik"],
-            fg=RENKLER["deniz"],
-            pady=4,
-        ).pack(pady=8)
+        def kaydet():
+            yol = filedialog.asksaveasfilename(parent=pencere, title="Fişi kaydet", defaultextension=".txt",
+                                               initialfile=f"{rez_no}_fis.txt",
+                                               filetypes=(("Metin dosyası", "*.txt"),))
+            if not yol:
+                return
+            try:
+                with open(yol, "w", encoding="utf-8") as f:
+                    f.write(fis + "\n")
+            except OSError as e:
+                bilgi.configure(text=f"Kaydedilemedi: {e}", fg=RENKLER["kirmizi"])
+                return
+            bilgi.configure(text="Fiş kaydedildi.", fg=RENKLER["yesil"])
 
-        tk.Label(
-            kart,
-            text="Lütfen sorgulama ve iptal işlemleri için bu numarayı not alın.",
-            font=FONTLAR["kucuk"],
-            bg=RENKLER["kart"],
-            fg=RENKLER["soluk_yazi"],
-        ).pack(pady=(0, 12))
+        butonlar = tk.Frame(kart, bg=RENKLER["kart"])
+        butonlar.pack()
+        self.buton(butonlar, "FİŞİ KAYDET (.TXT)", kaydet, renk=RENKLER["deniz"]).pack(side="left", padx=5)
+        self.buton(butonlar, "TAMAM", pencere.destroy).pack(side="left", padx=5)
 
-        self.buton(kart, "TAMAM", pencere.destroy).pack()
+        pencere.update_idletasks()               # pencereyi ana pencerenin ortasına yerleştir
+        x = self.uygulama.winfo_rootx() + max(0, (self.uygulama.winfo_width() - pencere.winfo_width()) // 2)
+        y = self.uygulama.winfo_rooty() + max(0, (self.uygulama.winfo_height() - pencere.winfo_height()) // 2)
+        pencere.geometry(f"+{x}+{y}")
 
     def tabloyu_doldur(self, odalar):
         self.tablo.delete(*self.tablo.get_children())
@@ -1133,7 +1341,8 @@ class MusteriPaneli(BasePanel):
             self.tablo.insert(
                 "",
                 "end",
-                values=(oda.oda_no, oda.tip, f"{oda.kapasite} Kişi", self._para_yaz(oda.fiyat)),
+                values=(oda.oda_no, f"{oda.tip} (Bakımda)" if oda.bakimda else oda.tip,
+                        f"{oda.kapasite} Kişi", self._para_yaz(oda.fiyat)),
                 tags=(etiket,),
             )
         self.bilgi_etiketi.configure(text=f"{len(odalar)} oda listeleniyor.")
@@ -1189,17 +1398,11 @@ class MusteriPaneli(BasePanel):
     def onay_ozeti_goster(self, oda_no):
         giris_metni = self.rez_giris.get().strip()
         cikis_metni = self.rez_cikis.get().strip()
-        gece, ara_toplam, indirim, toplam = self.sistem.ucret_hesapla(oda_no, giris_metni, cikis_metni)
+        detay = self.sistem.ucret_detayi(oda_no, giris_metni, cikis_metni, self.rez_kisi.get().strip(),
+                                         self._secili_ekstralar())
         oda = self.sistem.oda_bul(oda_no)
-
-        metin = (
-            f"Oda: {oda}\n"
-            f"Giriş: {giris_metni}   Çıkış: {cikis_metni}\n"
-            f"Gece: {gece}   Gecelik: {self._para_yaz(oda.fiyat)}\n"
-        )
-        if indirim:
-            metin += f"Ara toplam: {self._para_yaz(ara_toplam)}\n7+ gece indirimi: -{self._para_yaz(indirim)}\n"
-        metin += f"TOPLAM: {self._para_yaz(toplam)}\n\nRezervasyon oluşturulsun mu?"
+        metin = (f"Oda: {oda}\nGiriş: {giris_metni}   Çıkış: {cikis_metni}\n\n{self._ucret_dokumu(detay)}"
+                 "\n\nRezervasyon oluşturulsun mu?")
         return messagebox.askyesno("Rezervasyon Özeti", metin)
 
     def rezervasyon_yap(self):
@@ -1222,6 +1425,7 @@ class MusteriPaneli(BasePanel):
                 self.rez_giris.get().strip(),
                 self.rez_cikis.get().strip(),
                 self.rez_kisi.get().strip(),
+                self._secili_ekstralar(),
             )
         except Exception as e:
             self.rez_hata.goster(e)

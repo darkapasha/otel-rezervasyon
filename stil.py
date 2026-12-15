@@ -329,7 +329,7 @@ class ModernGiris(tk.Frame):
 class ModernSayac(tk.Frame):
     """Eski Windows 7 Spinbox yerine modern otel sitelerindeki gibi [ -  2  + ] kişi sayısı sayacı."""
 
-    def __init__(self, ebeveyn, min_deger=1, max_deger=6, baslangic=2):
+    def __init__(self, ebeveyn, min_deger=1, max_deger=6, baslangic=2, degisince=None):
         super().__init__(
             ebeveyn,
             bg=RENKLER["beyaz"],
@@ -338,6 +338,7 @@ class ModernSayac(tk.Frame):
         )
         self.min_deger = min_deger
         self.max_deger = max_deger
+        self._degisince = degisince     # değer + / - ile değişince çağrılır (ör. canlı ücret önizlemesi)
 
         self.azalt_btn = tk.Button(
             self,
@@ -399,6 +400,8 @@ class ModernSayac(tk.Frame):
         yeni = max(self.min_deger, mevcut - 1)
         self.delete(0, "end")
         self.insert(0, str(yeni))
+        if self._degisince:
+            self._degisince()
 
     def _artir(self):
         try:
@@ -408,6 +411,8 @@ class ModernSayac(tk.Frame):
         yeni = min(self.max_deger, mevcut + 1)
         self.delete(0, "end")
         self.insert(0, str(yeni))
+        if self._degisince:
+            self._degisince()
 
     def get(self):
         return self.kutu.get()

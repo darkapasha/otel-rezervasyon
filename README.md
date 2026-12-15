@@ -7,6 +7,16 @@ Müşteri odaları listeleyip uygun oda arayabilir, rezervasyon yapabilir, rezer
 Ana sayfada otelin imkanları (havuz, plaj, restoran, spa vb.) listelenir. Müşteri Görüş ve Öneri sekmesinden
 puan vererek yorum, öneri, soru ya da şikayet gönderebilir.
 Yönetici şifreyle girip odaları, rezervasyonları, müşterileri, gelen yorum ve önerileri, doluluğu ve geliri yönetir.
+
+Ek özellikler:
+
+- **Doluluk takvimi:** seçilen odanın dolu günleri aylık takvimde kırmızı görünür; takvimden giriş ve çıkış günü seçilebilir.
+- **Sezon fiyatı:** Haziran-Eylül arasındaki her gece %20 fazla fiyatlanır.
+- **Ekstra hizmetler:** kahvaltı (kişi/gece), havalimanı transferi, spa paketi (kişi başı) rezervasyona eklenebilir.
+- **Rezervasyon fişi:** rezervasyondan sonra ve sorgulamada fiş gösterilir, `.txt` olarak kaydedilebilir.
+- **Giriş / çıkış (check-in / check-out):** rezervasyon durumu Bekliyor → Konaklıyor → Tamamlandı olarak ilerler.
+- **Oda bakımda:** bakımdaki oda aramada çıkmaz, rezervasyon alınmaz.
+- **İşlem kaydı:** kim, ne zaman, ne yaptı `data/islem_kaydi.json` dosyasında tutulur; yönetim panelinden aranabilir.
 Tüm veriler `data/` klasöründeki JSON dosyalarında saklanır; program kapanıp açılınca kaybolmaz.
 
 ## Ekip için: önce buradan başlayın
@@ -55,7 +65,7 @@ Arayüz olmadan çekirdek mantığı hızlıca test etmek için:
 python test_sistem.py
 ```
 
-Sonunda "111/111 test geçti." yazmalı.
+Sonunda "154/154 test geçti." yazmalı.
 
 ## Yönetici girişi
 
@@ -95,6 +105,7 @@ otel-rezervasyon/
     rezervasyonlar.json
     admin.json          (şifre özetli)
     yorumlar.json       müşteri yorum ve önerileri
+    islem_kaydi.json    işlem kaydı (log)
   docs/                 ödev tanımı, ana plan ve kişi başı görev dosyaları
 ```
 

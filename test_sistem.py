@@ -1,7 +1,8 @@
 """Arayüzsüz hızlı test: python test_sistem.py
 
 Tüm iş mantığını (rezervasyon, çakışma, kapasite, hatalı girişler, iptal, güncelleme, admin, doluluk,
-istatistik, yorum/öneri kutusu, güvenlik, dosyaya kaydetme) saniyeler içinde dener. Geçici bir klasörde çalışır, gerçek data/
+istatistik, sezon fiyatı, ekstra hizmetler, check-in/out, bakım, takvim, fiş, işlem kaydı, yorum/öneri
+kutusu, güvenlik, dosyaya kaydetme) saniyeler içinde dener. Geçici bir klasörde çalışır, gerçek data/
 klasörüne dokunmaz. Çıktıdaki tablo rapordaki "Test senaryoları" bölümüne (Beklenen / Gerçekleşen)
 doğrudan aktarılabilir.
 """
@@ -177,6 +178,85 @@ if ist:
     kontrol("Tip gelirleri toplamı = toplam gelir", sum(ist["tip_gelirleri"].values()) == gelir,
             ist["tip_gelirleri"])
 
+print("\n=== Sezon fiyatı ve ekstra hizmetler ===")
+bugun = date.today()
+yaz_yili = bugun.year if bugun < date(bugun.year, 6, 1) else bugun.year + 1
+yaz = lambda ay, g: f"{g:02d}.{ay:02d}.{yaz_yili}"           # gelecek yazdan bir tarih
+ucret = dene("Sezonda 3 gece (101, Temmuz)", BASARILI, sistem.ucret_hesapla, 101, yaz(7, 10), yaz(7, 13))
+kontrol("3 x 1750 x 1.2 = 6300 TL", ucret == (3, 6300.0, 0, 6300.0), ucret)
+detay = dene("Sezona taşan konaklama (30.05-03.06)", BASARILI, sistem.ucret_detayi, 101, yaz(5, 30), yaz(6, 3))
+kontrol("Sadece 2 gece sezonda (zam 700 TL)", detay is not None and detay["sezon_gece"] == 2
+        and detay["sezon_farki"] == 700, detay and (detay["sezon_gece"], detay["sezon_farki"]))
+detay = dene("Ekstralı ücret (2 kişi, 3 gece)", BASARILI, sistem.ucret_detayi,
+             104, gun(30), gun(33), 2, ["kahvalti", "transfer", "spa"])
+kontrol("Kahvaltı 1500 + transfer 900 + spa 2400", detay is not None and detay["ekstra_toplam"] == 4800
+        and detay["toplam"] == 3 * 2500 + 4800, detay and detay["ekstra_kalemleri"])
+detay = sistem.ucret_detayi(104, gun(30), gun(38), 1, ["transfer"])
+kontrol("İndirim ekstraya uygulanmıyor (8 gece)", detay["indirim"] == 2000 and detay["toplam"] == 18000 + 900,
+        (detay["indirim"], detay["toplam"]))
+dene("Bilinmeyen ekstra hizmet", GecersizGirisHatasi, sistem.ucret_detayi, 104, gun(30), gun(33), 2, ["jakuzi"])
+ekstrali = dene("Ekstralı rezervasyon", BASARILI, sistem.rezervasyon_olustur,
+                "Elif", "Su", "05301112233", 105, gun(30), gun(33), 2, ["spa", "kahvalti", "spa"])
+kontrol("Ekstralar kayıtta, tekrar yok, tutar doğru", ekstrali is not None
+        and ekstrali.ekstralar == ["kahvalti", "spa"] and ekstrali.toplam == 7500 + 1500 + 2400,
+        ekstrali and (ekstrali.ekstralar, ekstrali.toplam))
+
+print("\n=== Giriş / çıkış (check-in / check-out) ===")
+konuk = sistem.rezervasyon_olustur("Kemal", "Ak", "05321110000", 106, gun(0), gun(3), 2)
+erken = sistem.rezervasyon_olustur("Nur", "Er", "05321110001", 106, gun(5), gun(7), 1)
+kontrol("Yeni rezervasyon 'Bekliyor'", konuk.durum_yazisi == "Bekliyor", konuk.durum_yazisi)
+kontrol("Bugün gelecekler listesinde", konuk in sistem.giris_cikis_listeleri()["gelecek"])
+dene("Giriş tarihinden önce check-in", TarihHatasi, sistem.misafir_giris_yap, erken.rez_no)
+dene("Check-out için önce check-in gerekir", GecersizGirisHatasi, sistem.misafir_cikis_yap, konuk.rez_no)
+dene("Check-in (bugün giriş)", BASARILI, sistem.misafir_giris_yap, konuk.rez_no)
+kontrol("Durum 'Konaklıyor', oteldekiler listesinde", konuk.durum_yazisi == "Konaklıyor"
+        and konuk in sistem.giris_cikis_listeleri()["konaklayan"], konuk.durum_yazisi)
+dene("İki kez check-in", GecersizGirisHatasi, sistem.misafir_giris_yap, konuk.rez_no)
+dene("Konaklayan rezervasyon iptal edilemez", GecersizGirisHatasi, sistem.rezervasyon_iptal, konuk.rez_no)
+dene("Konaklarken çakışma korunuyor", CakismaHatasi,
+     sistem.rezervasyon_olustur, "Ali", "Kaya", "05551112233", 106, gun(1), gun(2), 1)
+dene("Erken check-out", BASARILI, sistem.misafir_cikis_yap, konuk.rez_no)
+kontrol("Tamamlandı, çıkış ertesi güne çekildi", konuk.durum_yazisi == "Tamamlandı"
+        and konuk.cikis == date.today() + timedelta(days=1), (konuk.durum_yazisi, konuk.cikis))
+kontrol("Erken çıkışta toplam değişmedi (iade yok)", konuk.toplam == 3 * 2500, konuk.toplam)
+dene("Erken çıkış sonrası oda yeniden boş", BASARILI,
+     sistem.rezervasyon_olustur, "Ali", "Kaya", "05551112233", 106, gun(1), gun(2), 1)
+dene("Tamamlanan rezervasyon iptal edilemez", GecersizGirisHatasi, sistem.rezervasyon_iptal, konuk.rez_no)
+kontrol("Tamamlanan rezervasyon gelire sayılıyor", sistem.istatistikler()["gelir"]
+        == sum(r.toplam for r in sistem.rezervasyonlar if r.durum != "iptal"))
+
+print("\n=== Oda bakımda ===")
+sonuc = dene("Oda 202 bakıma alındı", BASARILI, sistem.oda_bakim_ayarla, 202, True)
+kontrol("Bakımdaki oda aramada çıkmıyor", 202 not in [o.oda_no for o in sistem.uygun_odalari_bul(gun(40), gun(42), 2)])
+dene("Bakımdaki odaya rezervasyon", GecersizGirisHatasi,
+     sistem.rezervasyon_olustur, "Ali", "Kaya", "05551112233", 202, gun(40), gun(42), 2)
+dene("Zaten bakımda olan oda", GecersizGirisHatasi, sistem.oda_bakim_ayarla, 202, True)
+dene("Oda 202 bakımdan çıktı", BASARILI, sistem.oda_bakim_ayarla, 202, False)
+kontrol("Bakımdan çıkan oda yine aramada", 202 in [o.oda_no for o in sistem.uygun_odalari_bul(gun(40), gun(42), 2)])
+konuk2 = sistem.rezervasyon_olustur("Sena", "Gül", "05321110002", 203, gun(0), gun(2), 2)
+sistem.misafir_giris_yap(konuk2.rez_no)
+dene("İçinde misafir olan oda bakıma alınamaz", GecersizGirisHatasi, sistem.oda_bakim_ayarla, 203, True)
+
+print("\n=== Doluluk takvimi ve fiş ===")
+hedef = date.today() + timedelta(days=30)
+takvim = dene("Oda 105 takvimi", BASARILI, sistem.oda_takvimi, 105, hedef.year, hedef.month)
+kontrol("Rezervasyon gecesi 'dolu'", takvim is not None and takvim[hedef.day] == "dolu", takvim and takvim[hedef.day])
+dun = date.today() - timedelta(days=1)
+kontrol("Geçmiş gün 'gecmis'", sistem.oda_takvimi(105, dun.year, dun.month)[dun.day] == "gecmis")
+dene("Geçersiz ay (13)", GecersizGirisHatasi, sistem.oda_takvimi, 105, 2027, 13)
+fis = dene("Rezervasyon fişi", BASARILI, sistem.rezervasyon_fisi, ekstrali.rez_no if ekstrali else "1", "Mavi Koy Otel")
+kontrol("Fişte numara, ekstra ve toplam var", fis is not None and ekstrali.rez_no in fis
+        and "Spa ve hamam paketi" in fis and "11.400 TL" in fis, "")
+
+print("\n=== İşlem kaydı ===")
+islemler = [k["islem"] for k in sistem.islem_kayitlari()]
+kontrol("Rezervasyon, check-in/out, bakım kayıtlı", {"Rezervasyon oluşturuldu", "Misafir giriş yaptı (check-in)",
+        "Misafir çıkış yaptı (check-out)", "Oda bakıma alındı"} <= set(islemler), len(islemler))
+kontrol("En yeni kayıt en üstte", sistem.islem_kayitlari()[0]["islem"] == "Misafir giriş yaptı (check-in)",
+        sistem.islem_kayitlari()[0]["islem"])
+kontrol("İşlem kaydında arama", all("bakım" in k["islem"] for k in sistem.islem_kayitlari("bakım")),
+        len(sistem.islem_kayitlari("bakım")))
+
 print("\n=== Yorum ve öneri kutusu ===")
 dene("Yorum gönderme (isimli, 5 puan)", BASARILI,
      sistem.yorum_ekle, "Ayşe Yılmaz", "Yorum", 5, "Odalar çok temiz, personel çok ilgiliydi.")
@@ -215,6 +295,9 @@ kontrol("Otel imkanları listesi dolu", len(sistem.imkanlari_getir()) >= 6,
 
 print("\n=== Güvenlik ===")
 admin_dosyasi = json.load(open(os.path.join(KLASOR, "admin.json"), encoding="utf-8"))
+islem_dosyasi = open(os.path.join(KLASOR, "islem_kaydi.json"), encoding="utf-8").read()
+kontrol("Denenen şifreler işlem kaydına yazılmıyor", "yanlis" not in islem_dosyasi and "1234" not in islem_dosyasi)
+kontrol("Hatalı giriş işlem kaydında", any(k["islem"] == "Hatalı yönetici girişi" for k in sistem.islem_kaydi))
 kontrol("Şifre dosyada açık yazılmıyor", "sifre" not in admin_dosyasi
         and "antalya07" not in json.dumps(admin_dosyasi), list(admin_dosyasi))
 kontrol("3. hatalı denemeden önce kilit yok", sistem.kilit_kalan_sure() == 0)
@@ -251,7 +334,7 @@ kontrol("Rezervasyonlar dosyadan geri okundu", len(yeniden.rezervasyonlar) == le
         len(yeniden.rezervasyonlar))
 kontrol("Güncel fiyat dosyada (101 = 1750)", yeniden.oda_bul(101).fiyat == 1750)
 kontrol("İptal durumu dosyada", not yeniden.rezervasyon_bul("ANT-1001").aktif_mi)
-kontrol("Yeni numara kaldığı yerden devam", yeniden._yeni_rez_no() == "ANT-1007",
+kontrol("Yeni numara kaldığı yerden devam", yeniden._yeni_rez_no() == "ANT-1012",
         yeniden._yeni_rez_no())
 kontrol("Yorumlar ve okundu bilgisi dosyada", len(yeniden.yorumlar) == 3 and not yeniden.yorum_bul(1).yeni_mi,
         yeniden.yorumlar)
