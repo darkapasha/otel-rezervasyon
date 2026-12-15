@@ -1,14 +1,19 @@
 """OtelSistemi: projenin beyni. Arayüzler sadece bu sınıfın metotlarını çağırır."""
+import hashlib
+import hmac
+import secrets
+import time
 from datetime import date
 
-from hatalar import (CakismaHatasi, GecersizGirisHatasi, KapasiteHatasi,
-                     KayitBulunamadiHatasi, TarihHatasi)
-from modeller import Musteri, Oda, Rezervasyon, tarih_coz, tarih_yaz
+from hatalar import (CakismaHatasi, GecersizGirisHatasi, GirisKilitliHatasi, KapasiteHatasi,
+                     KayitBulunamadiHatasi, OtelHatasi, TarihHatasi, VeriHatasi)
+from modeller import YORUM_TURLERI, Musteri, Oda, Rezervasyon, Yorum, metni_temizle, tarih_coz, tarih_yaz
 from veri import JsonDeposu
 
 ODALAR_DOSYASI = "odalar.json"
 REZERVASYON_DOSYASI = "rezervasyonlar.json"
 ADMIN_DOSYASI = "admin.json"
+YORUM_DOSYASI = "yorumlar.json"
 
 VARSAYILAN_ODALAR = (
     [{"oda_no": n, "tip": "Tek Kişilik", "kapasite": 1, "fiyat": 1500} for n in (101, 102, 103)]
@@ -21,13 +26,85 @@ VARSAYILAN_ADMIN = {"kullanici": "admin", "sifre": "antalya07"}
 INDIRIM_GECE = 7        # Ek özellik: 7 gece ve üstüne
 INDIRIM_ORANI = 0.10    # %10 indirim
 
+# Güvenlik ayarları
+SIFRE_TEKRAR = 120_000          # PBKDF2 tekrar sayısı: tahmin denemelerini yavaşlatır
+EN_FAZLA_HATALI_GIRIS = 3       # bu kadar hatalı denemeden sonra giriş kilitlenir
+KILIT_SURESI = 30               # saniye
+SIFRE_EN_KISA = 8
+
+# Otelin imkanları: ana sayfada ve müşteri panelinde gösterilir.
+# (ad, kısa açıklama, saatler, ücretsiz mi, simge için kısaltma)
+OTEL_IMKANLARI = (
+    {"ad": "Açık Yüzme Havuzu", "aciklama": "Deniz manzaralı havuz, çocuk havuzu ve şezlonglar.",
+     "saat": "08:00 - 20:00", "ucretsiz": True, "kisaltma": "HV"},
+    {"ad": "Özel Plaj", "aciklama": "Otele 50 metre, şemsiye ve şezlong misafirlere ücretsiz.",
+     "saat": "08:00 - 19:00", "ucretsiz": True, "kisaltma": "PL"},
+    {"ad": "Açık Büfe Restoran", "aciklama": "Kahvaltı ve akşam yemeği, Akdeniz ve dünya mutfağı.",
+     "saat": "07:00 - 10:30 / 19:00 - 21:30", "ucretsiz": True, "kisaltma": "RS"},
+    {"ad": "Spa ve Türk Hamamı", "aciklama": "Masaj, sauna, buhar odası ve geleneksel hamam.",
+     "saat": "10:00 - 22:00", "ucretsiz": False, "kisaltma": "SP"},
+    {"ad": "Fitness Salonu", "aciklama": "Kardiyo ve ağırlık aletleriyle donatılmış spor salonu.",
+     "saat": "07:00 - 22:00", "ucretsiz": True, "kisaltma": "FT"},
+    {"ad": "Ücretsiz Wi-Fi", "aciklama": "Odalarda ve tüm ortak alanlarda yüksek hızlı internet.",
+     "saat": "7/24", "ucretsiz": True, "kisaltma": "WF"},
+    {"ad": "Kapalı Otopark", "aciklama": "Konaklayan misafirler için güvenlikli kapalı otopark.",
+     "saat": "7/24", "ucretsiz": True, "kisaltma": "OP"},
+    {"ad": "Havalimanı Transferi", "aciklama": "Antalya Havalimanı'ndan otele yaklaşık 25 dakika.",
+     "saat": "Rezervasyonla", "ucretsiz": False, "kisaltma": "TR"},
+)
+
+
+def sifre_ozeti(sifre, tuz):
+    """Şifreyi PBKDF2-SHA256 ile özetler. Dosyada şifrenin kendisi değil sadece bu özet saklanır."""
+    return hashlib.pbkdf2_hmac("sha256", sifre.encode("utf-8"), bytes.fromhex(tuz), SIFRE_TEKRAR).hex()
+
+
+def admin_kaydi_olustur(kullanici, sifre):
+    """Rastgele tuz üretip {'kullanici', 'tuz', 'sifre_ozeti'} sözlüğünü döner."""
+    tuz = secrets.token_hex(16)
+    return {"kullanici": kullanici, "tuz": tuz, "sifre_ozeti": sifre_ozeti(sifre, tuz)}
+
 
 class OtelSistemi:
     def __init__(self, depo=None):
         self.depo = depo or JsonDeposu()
-        self.odalar = [Oda.from_dict(d) for d in self.depo.oku(ODALAR_DOSYASI, VARSAYILAN_ODALAR)]
-        self.rezervasyonlar = [Rezervasyon.from_dict(d) for d in self.depo.oku(REZERVASYON_DOSYASI, [])]
-        self._admin = self.depo.oku(ADMIN_DOSYASI, VARSAYILAN_ADMIN)
+        self.odalar = self._kayitlari_oku(ODALAR_DOSYASI, VARSAYILAN_ODALAR, Oda)
+        self.rezervasyonlar = self._kayitlari_oku(REZERVASYON_DOSYASI, [], Rezervasyon)
+        self.yorumlar = self._kayitlari_oku(YORUM_DOSYASI, [], Yorum)
+        self._admin = self._admin_oku()
+        self._hatali_giris = 0          # arka arkaya hatalı yönetici girişi sayısı
+        self._kilit_bitis = 0.0         # time.monotonic() cinsinden kilidin açılacağı an
+
+    def _kayitlari_oku(self, dosya_adi, varsayilan, sinif):
+        """Dosyadaki her kaydı nesneye çevirir. Elle bozulmuş bir kayıt varsa program çökmez, anlaşılır
+        bir VeriHatasi verir (hangi dosya, kaçıncı kayıt)."""
+        kayitlar = self.depo.oku(dosya_adi, varsayilan)
+        if not isinstance(kayitlar, list):
+            raise VeriHatasi(f"{dosya_adi} bir liste olmalı. Dosyayı düzeltin ya da silin.")
+        nesneler = []
+        for sira, kayit in enumerate(kayitlar, start=1):
+            try:
+                nesneler.append(sinif.from_dict(kayit))
+            except KeyError as e:
+                raise VeriHatasi(f"{dosya_adi} dosyasındaki {sira}. kayıtta {e} alanı eksik. "
+                                 "Dosyayı düzeltin ya da silin.")
+            except (OtelHatasi, TypeError, ValueError, AttributeError) as e:
+                raise VeriHatasi(f"{dosya_adi} dosyasındaki {sira}. kayıt hatalı ({e}). "
+                                 "Dosyayı düzeltin ya da silin.")
+        return nesneler
+
+    def _admin_oku(self):
+        """Yönetici bilgisini okur. Eski düz şifreli dosya bulunursa otomatik olarak özete çevrilir."""
+        admin = self.depo.oku(ADMIN_DOSYASI, None)
+        if admin is None:                   # dosya yoktu: varsayılan şifreyle özetli kayıt oluştur
+            admin = admin_kaydi_olustur(VARSAYILAN_ADMIN["kullanici"], VARSAYILAN_ADMIN["sifre"])
+            self.depo.yaz(ADMIN_DOSYASI, admin)
+        elif isinstance(admin, dict) and "sifre" in admin:      # eski biçim: {"kullanici", "sifre"}
+            admin = admin_kaydi_olustur(str(admin.get("kullanici", "admin")), str(admin["sifre"]))
+            self.depo.yaz(ADMIN_DOSYASI, admin)
+        if not (isinstance(admin, dict) and {"kullanici", "tuz", "sifre_ozeti"} <= admin.keys()):
+            raise VeriHatasi(f"{ADMIN_DOSYASI} bozuk. Dosyayı silerseniz varsayılan yönetici oluşturulur.")
+        return admin
 
     # ------------------------------------------------------------ kaydetme
     def _kaydet(self):
@@ -184,8 +261,49 @@ class OtelSistemi:
                 if metin in f"{r.rez_no} {r.musteri.tam_ad} {r.musteri.telefon} {r.oda_no}".lower()]
 
     # ------------------------------------------------------------ admin
+    def _sifre_dogru_mu(self, sifre):
+        ozet = sifre_ozeti(str(sifre), self._admin["tuz"])
+        return hmac.compare_digest(ozet, self._admin["sifre_ozeti"])   # sabit sürede karşılaştırır
+
+    def kilit_kalan_sure(self):
+        """Giriş kilitliyse kalan saniye, değilse 0."""
+        return max(0, int(self._kilit_bitis - time.monotonic() + 0.999))
+
     def admin_giris(self, kullanici, sifre):
-        return str(kullanici).strip() == self._admin["kullanici"] and sifre == self._admin["sifre"]
+        """Doğruysa True, yanlışsa False döner. Arka arkaya EN_FAZLA_HATALI_GIRIS yanlış denemeden sonra
+        KILIT_SURESI saniye boyunca GirisKilitliHatasi fırlatır (şifre tahminini zorlaştırır)."""
+        kalan = self.kilit_kalan_sure()
+        if kalan:
+            raise GirisKilitliHatasi(f"Çok fazla hatalı deneme. {kalan} saniye sonra tekrar deneyin.")
+        # Kullanıcı adı yanlış olsa bile şifre özeti hesaplanır: iki durum da aynı sürede yanıt verir
+        sifre_dogru = self._sifre_dogru_mu(sifre)
+        if hmac.compare_digest(str(kullanici).strip(), self._admin["kullanici"]) and sifre_dogru:
+            self._hatali_giris = 0
+            return True
+        self._hatali_giris += 1
+        if self._hatali_giris >= EN_FAZLA_HATALI_GIRIS:
+            self._hatali_giris = 0
+            self._kilit_bitis = time.monotonic() + KILIT_SURESI
+            raise GirisKilitliHatasi(f"{EN_FAZLA_HATALI_GIRIS} kez hatalı giriş yapıldı. "
+                                     f"Güvenlik için giriş {KILIT_SURESI} saniye kilitlendi.")
+        return False
+
+    def sifre_degistir(self, eski_sifre, yeni_sifre, yeni_sifre_tekrar):
+        """Yönetici şifresini değiştirir. Yeni şifre en az 8 karakter, harf ve rakam içermeli."""
+        if not self._sifre_dogru_mu(eski_sifre):
+            raise GecersizGirisHatasi("Mevcut şifre yanlış.")
+        if yeni_sifre != yeni_sifre_tekrar:
+            raise GecersizGirisHatasi("Yeni şifreler birbirini tutmuyor.")
+        if len(yeni_sifre) < SIFRE_EN_KISA:
+            raise GecersizGirisHatasi(f"Yeni şifre en az {SIFRE_EN_KISA} karakter olmalı.")
+        if not (any(h.isalpha() for h in yeni_sifre) and any(h.isdigit() for h in yeni_sifre)):
+            raise GecersizGirisHatasi("Yeni şifre en az bir harf ve bir rakam içermeli.")
+        if any(h.isspace() for h in yeni_sifre):
+            raise GecersizGirisHatasi("Şifre boşluk içeremez.")
+        if yeni_sifre == eski_sifre:
+            raise GecersizGirisHatasi("Yeni şifre eskisiyle aynı olamaz.")
+        self._admin = admin_kaydi_olustur(self._admin["kullanici"], yeni_sifre)
+        self.depo.yaz(ADMIN_DOSYASI, self._admin)
 
     def musterileri_getir(self):
         """Her rezervasyon bir satır: müşteri bilgisi + rez no + oda + tarihler."""
@@ -240,4 +358,65 @@ class OtelSistemi:
             "en_cok_rezervasyon_yapilan_oda": max(oda_sayilari, key=oda_sayilari.get) if oda_sayilari else "-",
             "tip_gelirleri": tip_gelirleri,     # {"Suit": 13000.0, ...}
             "aylik_gelir": aylik_gelir,         # {"12.2026": 25000.0, "01.2027": ...}
+        }
+
+    # ------------------------------------------------------------ otel imkanları
+    @staticmethod
+    def imkanlari_getir():
+        return list(OTEL_IMKANLARI)
+
+    # ------------------------------------------------------------ yorum ve öneri kutusu
+    def _yorumlari_kaydet(self):
+        self.depo.yaz(YORUM_DOSYASI, [y.to_dict() for y in self.yorumlar])
+
+    def yorum_ekle(self, ad, tur, puan, metin):
+        """Müşterinin yazdığı yorum/öneriyi doğrulayıp kaydeder. Aynı mesaj iki kez gönderilemez."""
+        yeni_no = max((y.yorum_no for y in self.yorumlar), default=0) + 1
+        yorum = Yorum(yeni_no, ad, tur, puan, metin, date.today())
+        if self.yorumlar and self.yorumlar[-1].metin == yorum.metin:      # çift tıklama / tekrar gönderme
+            raise GecersizGirisHatasi("Bu mesaj zaten gönderildi.")
+        self.yorumlar.append(yorum)
+        self._yorumlari_kaydet()
+        return yorum
+
+    def yorumlari_getir(self, tur=None, sadece_yeni=False, metin=""):
+        """En yeni en üstte. tur ('Öneri' vb.), sadece okunmamışlar ve metin araması ile süzülebilir."""
+        metin = metni_temizle(metin).casefold()
+        return [y for y in reversed(self.yorumlar)
+                if tur in (None, "", "Tümü") or y.tur == tur
+                if not sadece_yeni or y.yeni_mi
+                if metin in f"{y.ad} {y.metin}".casefold()]
+
+    def yorum_bul(self, yorum_no):
+        try:
+            yorum_no = int(str(yorum_no).strip().lstrip("#"))
+        except ValueError:
+            raise GecersizGirisHatasi("Yorum numarası tam sayı olmalı.")
+        for yorum in self.yorumlar:
+            if yorum.yorum_no == yorum_no:
+                return yorum
+        raise KayitBulunamadiHatasi(f"#{yorum_no} numaralı yorum bulunamadı.")
+
+    def yorum_okundu_yap(self, yorum_no, okundu=True):
+        yorum = self.yorum_bul(yorum_no)
+        yorum.durum = Yorum.OKUNDU if okundu else Yorum.YENI
+        self._yorumlari_kaydet()
+        return yorum
+
+    def yorum_sil(self, yorum_no):
+        yorum = self.yorum_bul(yorum_no)
+        self.yorumlar.remove(yorum)
+        self._yorumlari_kaydet()
+
+    def yorum_ozeti(self):
+        """Admin özeti: toplam, okunmamış, ortalama puan ve türlere göre sayılar."""
+        tur_sayilari = {tur: 0 for tur in YORUM_TURLERI}
+        for y in self.yorumlar:
+            tur_sayilari[y.tur] = tur_sayilari.get(y.tur, 0) + 1
+        return {
+            "toplam": len(self.yorumlar),
+            "yeni": sum(1 for y in self.yorumlar if y.yeni_mi),
+            "ortalama_puan": round(sum(y.puan for y in self.yorumlar) / len(self.yorumlar), 1)
+            if self.yorumlar else 0,
+            "tur_sayilari": tur_sayilari,
         }

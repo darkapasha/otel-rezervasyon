@@ -4,7 +4,9 @@ Antalya'daki Mavi Koy Otel için Python ve Tkinter ile yazılmış masaüstü re
 Bilgisayar Programlama 2 dersi proje ödevi (2026-2027).
 
 Müşteri odaları listeleyip uygun oda arayabilir, rezervasyon yapabilir, rezervasyonunu sorgulayıp iptal edebilir.
-Yönetici şifreyle girip odaları, rezervasyonları, müşterileri, doluluğu ve geliri yönetir.
+Ana sayfada otelin imkanları (havuz, plaj, restoran, spa vb.) listelenir. Müşteri Görüş ve Öneri sekmesinden
+puan vererek yorum, öneri, soru ya da şikayet gönderebilir.
+Yönetici şifreyle girip odaları, rezervasyonları, müşterileri, gelen yorum ve önerileri, doluluğu ve geliri yönetir.
 Tüm veriler `data/` klasöründeki JSON dosyalarında saklanır; program kapanıp açılınca kaybolmaz.
 
 ## Ekip için: önce buradan başlayın
@@ -53,7 +55,7 @@ Arayüz olmadan çekirdek mantığı hızlıca test etmek için:
 python test_sistem.py
 ```
 
-Sonunda "73/73 test geçti." yazmalı.
+Sonunda "111/111 test geçti." yazmalı.
 
 ## Yönetici girişi
 
@@ -61,15 +63,27 @@ Sonunda "73/73 test geçti." yazmalı.
 | --- | --- |
 | `admin` | `antalya07` |
 
+Yönetim panelindeki **Şifre Değiştir** butonuyla şifre değiştirilebilir.
+
+## Güvenlik
+
+- Şifre `admin.json` içinde açık yazılmaz; PBKDF2-SHA256 ile tuzlanmış özeti saklanır. Eski düz şifreli dosya
+  ilk açılışta otomatik olarak özete çevrilir.
+- Arka arkaya 3 hatalı girişte yönetici girişi 30 saniye kilitlenir.
+- Yönetim paneli girişsiz açılamaz; 10 dakika işlem yapılmazsa oturum kendiliğinden kapanır.
+- Yeni şifre en az 8 karakter olmalı, harf ve rakam içermeli.
+- Ad/soyad en fazla 40 karakter, yorumlar 10-500 karakter; görünmeyen kontrol karakterleri temizlenir.
+- Elle bozulmuş bir JSON kaydı programı çökertmez, hangi dosyada kaçıncı kaydın bozuk olduğu söylenir.
+
 ## Klasör yapısı
 
 ```
 otel-rezervasyon/
   main.py               programı başlatır
   hatalar.py            kendi hata sınıflarımız
-  modeller.py           Oda, Musteri, Rezervasyon sınıfları
+  modeller.py           Oda, Musteri, Rezervasyon, Yorum sınıfları
   veri.py               JSON okuma ve güvenli yazma (JsonDeposu)
-  sistem.py             OtelSistemi: tüm iş mantığı
+  sistem.py             OtelSistemi: tüm iş mantığı, otel imkanları listesi
   stil.py               renkler, yazı tipleri, otel adı
   arayuz_ana.py         Uygulama penceresi, BasePanel, AnaEkran
   arayuz_musteri.py     MusteriPaneli
@@ -79,7 +93,8 @@ otel-rezervasyon/
   data/                 kayıt dosyaları
     odalar.json
     rezervasyonlar.json
-    admin.json
+    admin.json          (şifre özetli)
+    yorumlar.json       müşteri yorum ve önerileri
   docs/                 ödev tanımı, ana plan ve kişi başı görev dosyaları
 ```
 

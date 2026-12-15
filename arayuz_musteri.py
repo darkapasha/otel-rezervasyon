@@ -5,7 +5,8 @@ import tkinter as tk                   # Standart Tkinter arayüz bileşenleri
 from tkinter import messagebox, ttk    # Onay özeti, iptal onayı ve tablo (Treeview) + kaydırma çubuğu
 
 from arayuz_ana import BasePanel       # Ortak panel sınıfı
-from modeller import ODA_TIPLERI, tarih_yaz  # Oda tipleri listesi ve GG.AA.YYYY tarih biçimleyici
+from hatalar import OtelHatasi         # Yorum formunda sadece kendi hatalarımızı yakalamak için
+from modeller import ODA_TIPLERI, YORUM_EN_UZUN, YORUM_TURLERI, tarih_yaz  # Oda tipleri, yorum türleri, tarih biçimi
 from stil import (                     # Merkezi pastel tema, satır içi hata kartı ve modern bileşenler
     FONTLAR,
     RENKLER,
@@ -48,7 +49,7 @@ class MusteriPaneli(BasePanel):
         # Üstte pikselsiz anti-alias dalga PNG'li modern başlık çubuğu
         self.ust_bar("MÜŞTERİ PANELİ", alt_yazi="Oda arama, anında rezervasyon ve kolay sorgulama")
 
-        # Daha büyük, belirgin ve okunaklı sekme çubuğu (ODALAR VE ARAMA | REZERVASYON YAP | REZERVASYONUM)
+        # Büyük ve belirgin sekme çubuğu (ODALAR VE ARAMA | REZERVASYON YAP | REZERVASYONUM | GÖRÜŞ VE ÖNERİ)
         self._sekme_cubugu_kur()
 
         # Sekme sayfalarını tutan ferah beyaz içerik alanı (yan dalgalar ekran kenarına tam yaslansın diye padx=0)
@@ -58,6 +59,7 @@ class MusteriPaneli(BasePanel):
         self._odalar_sekmesi()
         self._rezervasyon_sekmesi()
         self._sorgu_sekmesi()
+        self._gorus_sekmesi()
 
         self._sekme_sec(0)
 
@@ -95,7 +97,7 @@ class MusteriPaneli(BasePanel):
         sekme_satiri = tk.Frame(bar_kapsayici, bg=RENKLER["kum"])
         sekme_satiri.pack(fill="x")
 
-        sekme_adlari = ("ODALAR VE ARAMA", "REZERVASYON YAP", "REZERVASYONUM")
+        sekme_adlari = ("ODALAR VE ARAMA", "REZERVASYON YAP", "REZERVASYONUM", "GÖRÜŞ VE ÖNERİ")
         for indeks, baslik in enumerate(sekme_adlari):
             kutu = tk.Frame(sekme_satiri, bg=RENKLER["kum"], cursor="hand2")
             kutu.pack(side="left", padx=(0, 10))
@@ -662,6 +664,172 @@ class MusteriPaneli(BasePanel):
         self.sorgu_sol_tuval.create_window(cx, y + 42, window=rozet_lbl)
 
     # =========================================================================
+    # SEKME 4: GÖRÜŞ VE ÖNERİ KUTUSU (yazılanlar yönetici panelinde okunur)
+    # =========================================================================
+    def _gorus_sekmesi(self):
+        """Dördüncü sekme: solda kıvrımlı mavi bilgi paneli, sağda yorum/öneri formu."""
+        sekme = self._yeni_sekme_cercevesi()
+        govde = tk.Frame(sekme, bg=RENKLER["kum"])
+        govde.pack(fill="both", expand=True, pady=(4, 2))
+
+        self.gorus_sol_tuval = tk.Canvas(govde, width=345, bg=RENKLER["kum"], highlightthickness=0, bd=0)
+        self.gorus_sol_tuval.pack(side="left", fill="y", padx=(0, 18))
+        self.gorus_sol_tuval.bind("<Configure>", lambda _e: self._gorus_sol_paneli_ciz())
+
+        sag_alan = tk.Frame(govde, bg=RENKLER["kum"], padx=8, pady=12)
+        sag_alan.pack(side="left", fill="both", expand=True, padx=(0, 22))
+
+        tk.Label(sag_alan, text="GÖRÜŞ, ÖNERİ VE SORULARINIZ", font=FONTLAR["alt_baslik"],
+                 bg=RENKLER["kum"], fg=RENKLER["yazi"]).pack(anchor="w", pady=(0, 10))
+
+        form = tk.Frame(sag_alan, bg=RENKLER["kum"])
+        form.pack(fill="x")
+
+        tk.Label(form, text="Adınız (isteğe bağlı)", bg=RENKLER["kum"], fg=RENKLER["yazi"],
+                 font=FONTLAR["kalin"]).grid(row=0, column=0, padx=(0, 8), pady=8, sticky="w")
+        self.gorus_ad = ModernGiris(form, width=24)
+        self.gorus_ad.grid(row=0, column=1, padx=6, pady=8, sticky="w")
+
+        tk.Label(form, text="Mesaj Türü", bg=RENKLER["kum"], fg=RENKLER["yazi"],
+                 font=FONTLAR["kalin"]).grid(row=0, column=2, padx=(18, 8), pady=8, sticky="w")
+        self.gorus_tur = ModernSecici(form, YORUM_TURLERI, genislik=12)
+        self.gorus_tur.grid(row=0, column=3, padx=6, pady=8, sticky="w")
+
+        tk.Label(form, text="Puanınız", bg=RENKLER["kum"], fg=RENKLER["yazi"],
+                 font=FONTLAR["kalin"]).grid(row=1, column=0, padx=(0, 8), pady=8, sticky="w")
+        yildiz_kutu = tk.Frame(form, bg=RENKLER["kum"])
+        yildiz_kutu.grid(row=1, column=1, columnspan=3, padx=6, pady=8, sticky="w")
+        self.gorus_puan = 5
+        self._yildizlar = []
+        for deger in range(1, 6):
+            yildiz = tk.Label(yildiz_kutu, text="★", font=(FONTLAR["baslik"][0], 20), bg=RENKLER["kum"],
+                              cursor="hand2")
+            yildiz.pack(side="left")
+            yildiz.bind("<Button-1>", lambda _e, d=deger: self._puan_sec(d))
+            yildiz.bind("<Enter>", lambda _e, d=deger: self._yildizlari_boya(d))
+            yildiz.bind("<Leave>", lambda _e: self._yildizlari_boya(self.gorus_puan))
+            self._yildizlar.append(yildiz)
+        self.puan_yazisi = tk.Label(yildiz_kutu, text="", font=FONTLAR["kalin"], bg=RENKLER["kum"],
+                                    fg=RENKLER["soluk_yazi"])
+        self.puan_yazisi.pack(side="left", padx=(10, 0))
+
+        tk.Label(sag_alan, text="Mesajınız", bg=RENKLER["kum"], fg=RENKLER["yazi"],
+                 font=FONTLAR["kalin"]).pack(anchor="w", pady=(8, 4))
+        metin_cerceve = tk.Frame(sag_alan, bg=RENKLER["beyaz"], highlightthickness=1,
+                                 highlightbackground=RENKLER["gri_kenar"], highlightcolor=RENKLER["portakal"],
+                                 padx=10, pady=8)
+        metin_cerceve.pack(fill="x")
+        self.gorus_metin = tk.Text(metin_cerceve, height=7, wrap="word", font=FONTLAR["normal"],
+                                   bg=RENKLER["beyaz"], fg=RENKLER["yazi"], relief="flat", bd=0,
+                                   highlightthickness=0, insertbackground=RENKLER["deniz"], undo=True)
+        self.gorus_metin.pack(fill="x")
+        self.gorus_metin.bind("<KeyRelease>", lambda _e: self._karakter_sayacini_guncelle())
+        self.gorus_metin.bind("<<Paste>>", lambda _e: self.after(1, self._karakter_sayacini_guncelle))
+        self.gorus_metin.bind("<FocusIn>", lambda _e: metin_cerceve.configure(
+            highlightbackground=RENKLER["portakal"], highlightthickness=2))
+        self.gorus_metin.bind("<FocusOut>", lambda _e: metin_cerceve.configure(
+            highlightbackground=RENKLER["gri_kenar"], highlightthickness=1))
+
+        alt_satir = tk.Frame(sag_alan, bg=RENKLER["kum"])
+        alt_satir.pack(fill="x", pady=(4, 0))
+        tk.Label(alt_satir, text="Lütfen telefon, kimlik ya da kart bilgisi gibi kişisel bilgiler yazmayın.",
+                 font=FONTLAR["kucuk"], bg=RENKLER["kum"], fg=RENKLER["soluk_yazi"]).pack(side="left")
+        self.karakter_sayaci = tk.Label(alt_satir, text="", font=FONTLAR["kucuk"], bg=RENKLER["kum"],
+                                        fg=RENKLER["soluk_yazi"])
+        self.karakter_sayaci.pack(side="right")
+
+        self.gorus_hata = InlineHataKarti(sag_alan)
+        self.gorus_basari = tk.Label(sag_alan, text="", font=FONTLAR["kalin"], bg=RENKLER["kum"],
+                                     fg=RENKLER["yesil"], anchor="w", justify="left")
+        self.gorus_basari.pack(fill="x", pady=(8, 0))
+
+        buton_kutu = tk.Frame(sag_alan, bg=RENKLER["kum"])
+        buton_kutu.pack(fill="x", pady=(6, 0))
+        self._gorus_buton_kutu = buton_kutu
+        self.gorus_gonder_btn = self.buton(buton_kutu, "GÖNDER", self.gorus_gonder,
+                                           renk=RENKLER["portakal"], hover_renk=RENKLER["portakal_koyu"])
+        self.gorus_gonder_btn.configure(font=FONTLAR["alt_baslik"], padx=36, pady=11)
+        self.gorus_gonder_btn.pack(side="right")
+        self.buton(buton_kutu, "TEMİZLE", self._gorus_formunu_temizle, renk=RENKLER["deniz"]
+                   ).pack(side="right", padx=10)
+
+        self._gorus_formunu_temizle()
+
+    def _gorus_sol_paneli_ciz(self):
+        """Sol kenardaki kıvrımlı mavi panel: kutunun ne işe yaradığını ve son puan ortalamasını anlatır."""
+        tuval = self.gorus_sol_tuval
+        w = max(tuval.winfo_width(), 345)
+        h = max(tuval.winfo_height(), 490)
+        tuval.delete("all")
+        top_y = 0
+        if self._yan_dalga_sol is not None:
+            top_y = max(0, (h - self._yan_dalga_sol.height()) // 2)
+            tuval.create_image(0, top_y, anchor="nw", image=self._yan_dalga_sol)
+        else:
+            tuval.create_rectangle(0, 0, int(w * 0.80), h, fill=RENKLER["deniz"], outline="")
+
+        cx = int(w * 0.42)
+        y = top_y + 80
+        tuval.create_text(cx, y, text="GÖRÜŞÜNÜZ\nBİZİM İÇİN DEĞERLİ", font=FONTLAR["alt_baslik"],
+                          fill="#FFFFFF", justify="center", anchor="n")
+        y += 64
+        tuval.create_text(cx, y, width=230, justify="center", font=FONTLAR["normal"], fill="#E7F2FB",
+                          anchor="n", text="Konaklamanızla ilgili yorum, öneri, soru ya da şikayetinizi "
+                                           "yazın. Mesajınız doğrudan otel yönetimine iletilir.")
+        y += 150
+        ozet = self.sistem.yorum_ozeti()
+        if ozet["toplam"]:
+            tuval.create_text(cx, y, text=f"★ {ozet['ortalama_puan']:g} / 5", font=FONTLAR["buyuk_sayi"],
+                              fill="#FFFFFF")
+            tuval.create_text(cx, y + 34, text=f"{ozet['toplam']} misafir değerlendirmesi",
+                              font=FONTLAR["kucuk"], fill="#CFE6FA")
+
+    def _puan_sec(self, deger):
+        self.gorus_puan = deger
+        self._yildizlari_boya(deger)
+
+    def _yildizlari_boya(self, deger):
+        """İlk 'deger' kadar yıldız dolu (mavi), kalanlar soluk görünür."""
+        for sira, yildiz in enumerate(self._yildizlar, start=1):
+            yildiz.configure(fg=RENKLER["portakal"] if sira <= deger else RENKLER["gri_kenar"])
+        yazilar = ("Çok kötü", "Kötü", "Orta", "İyi", "Mükemmel")
+        self.puan_yazisi.configure(text=f"{deger}/5  ·  {yazilar[deger - 1]}")
+
+    def _gorus_metni(self):
+        return self.gorus_metin.get("1.0", "end-1c")
+
+    def _karakter_sayacini_guncelle(self):
+        uzunluk = len(self._gorus_metni().strip())
+        self.karakter_sayaci.configure(
+            text=f"{uzunluk} / {YORUM_EN_UZUN}",
+            fg=RENKLER["kirmizi"] if uzunluk > YORUM_EN_UZUN else RENKLER["soluk_yazi"])
+
+    def _gorus_formunu_temizle(self, basari_yazisini_sil=True):
+        self.gorus_hata.gizle()
+        if basari_yazisini_sil:
+            self.gorus_basari.configure(text="")
+        self.gorus_ad.delete(0, tk.END)
+        self.gorus_tur.current(0)
+        self.gorus_metin.delete("1.0", tk.END)
+        self._puan_sec(5)
+        self._karakter_sayacini_guncelle()
+
+    def gorus_gonder(self):
+        """Formu OtelSistemi.yorum_ekle'ye gönderir; doğrulama hatalarını satır içi kartta gösterir."""
+        self.gorus_hata.gizle()
+        self.gorus_basari.configure(text="")
+        try:
+            yorum = self.sistem.yorum_ekle(self.gorus_ad.get(), self.gorus_tur.get(), self.gorus_puan,
+                                           self._gorus_metni())
+        except OtelHatasi as e:
+            self.gorus_hata.goster(e, pack_kwargs={"before": self._gorus_buton_kutu})
+            return
+        self._gorus_formunu_temizle(basari_yazisini_sil=False)
+        self.gorus_basari.configure(text=f"Teşekkürler! Mesajınız ({yorum.tur}) #{yorum.yorum_no} "
+                                         "numarasıyla otel yönetimine iletildi.")
+        self._gorus_sol_paneli_ciz()
+
+    # =========================================================================
     # YARDIMCI BİLEŞEN OLUŞTURUCULAR
     # =========================================================================
     def etiketli_kutu(self, ebeveyn, yazi, sutun):
@@ -974,6 +1142,8 @@ class MusteriPaneli(BasePanel):
         self.arama_hata.gizle()
         self.rez_hata.gizle()
         self.sorgu_hata.gizle()
+        self._gorus_formunu_temizle()
+        self._gorus_sol_paneli_ciz()
         self._varsayilan_tarihleri_yaz()
         self.tip.current(0)
         self._rezervasyon_formunu_temizle()

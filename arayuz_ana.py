@@ -231,6 +231,7 @@ class AnaEkran(BasePanel):
         self._kaydirilabilir_govde_kur()
         self._hero_ve_slayt_alani()
         self._odalarimiz_vitrini()
+        self._otel_imkanlari_bolumu()
         self._otel_bilgi_bolumu()
         self._dalga_alt_bilgi()
 
@@ -268,8 +269,10 @@ class AnaEkran(BasePanel):
 
         linkler = (
             ("Odalar", lambda: self._musteriye_git(sekme=0)),
+            ("İmkanlar", self._imkanlara_kaydir),
             ("Rezervasyon Yap", lambda: self._musteriye_git(sekme=1)),
             ("Rezervasyonum", lambda: self._musteriye_git(sekme=2)),
+            ("Görüş ve Öneri", lambda: self._musteriye_git(sekme=3)),
         )
         for metin, komut in linkler:
             lbl = tk.Label(
@@ -600,7 +603,66 @@ class AnaEkran(BasePanel):
                 fiyat_lbl.configure(text="Mevcut oda bilgisi yok")
 
     # =========================================================================
-    # BÖLÜM 3: OTEL HAKKINDA VE AVANTAJLAR ŞERİDİ
+    # BÖLÜM 3: OTEL İMKANLARI (havuz, plaj, restoran, spa ...)
+    # =========================================================================
+    def _otel_imkanlari_bolumu(self):
+        """Otelin imkanlarını 4 sütunlu kart ızgarasında gösterir. Liste sistem.imkanlari_getir()'den gelir."""
+        self.imkan_bolumu = tk.Frame(self.icerik, bg=RENKLER["kum"], pady=26, padx=24)
+        self.imkan_bolumu.pack(fill="x")
+
+        tk.Label(self.imkan_bolumu, text="OTEL İMKANLARI", font=FONTLAR["baslik"],
+                 bg=RENKLER["kum"], fg=RENKLER["yazi"]).pack()
+        tk.Label(self.imkan_bolumu, text="Konaklamanız boyunca yararlanabileceğiniz olanaklar",
+                 font=FONTLAR["normal"], bg=RENKLER["kum"], fg=RENKLER["soluk_yazi"]).pack(pady=(3, 18))
+
+        izgara = tk.Frame(self.imkan_bolumu, bg=RENKLER["kum"])
+        izgara.pack()
+        for sira, imkan in enumerate(self.sistem.imkanlari_getir()):
+            kart = self._imkan_karti(izgara)
+            kart.grid(row=sira // 4, column=sira % 4, padx=8, pady=8)
+            self._imkan_kartini_doldur(kart, imkan)
+
+    def _imkan_karti(self, ebeveyn):
+        """Sabit boyutlu beyaz kart: tüm kartlar aynı büyüklükte dursun diye pack_propagate kapalı."""
+        kart = tk.Frame(ebeveyn, bg=RENKLER["beyaz"], width=250, height=132,
+                        highlightbackground=RENKLER["gri_kenar"], highlightthickness=1)
+        kart.pack_propagate(False)
+        return kart
+
+    def _imkan_kartini_doldur(self, kart, imkan):
+        ust = tk.Frame(kart, bg=RENKLER["beyaz"])
+        ust.pack(fill="x", padx=14, pady=(12, 6))
+
+        # Simge: yuvarlak pastel mavi daire içinde iki harflik kısaltma (emoji her bilgisayarda görünmeyebilir)
+        simge = tk.Canvas(ust, width=40, height=40, bg=RENKLER["beyaz"], highlightthickness=0, bd=0)
+        simge.create_oval(1, 1, 39, 39, fill=RENKLER["deniz_acik"], outline=RENKLER["gri_kenar"])
+        simge.create_text(20, 20, text=imkan["kisaltma"], font=FONTLAR["kalin"], fill=RENKLER["deniz"])
+        simge.pack(side="left")
+
+        yazilar = tk.Frame(ust, bg=RENKLER["beyaz"])
+        yazilar.pack(side="left", fill="x", expand=True, padx=(10, 0))
+        tk.Label(yazilar, text=imkan["ad"], font=FONTLAR["kalin"], bg=RENKLER["beyaz"],
+                 fg=RENKLER["yazi"], anchor="w").pack(fill="x")
+        tk.Label(yazilar, text=imkan["saat"], font=FONTLAR["kucuk"], bg=RENKLER["beyaz"],
+                 fg=RENKLER["soluk_yazi"], anchor="w").pack(fill="x")
+
+        tk.Label(kart, text=imkan["aciklama"], font=FONTLAR["kucuk"], bg=RENKLER["beyaz"],
+                 fg=RENKLER["soluk_yazi"], anchor="w", justify="left", wraplength=222).pack(fill="x", padx=14)
+
+        ucretsiz = imkan["ucretsiz"]
+        tk.Label(kart, text="ÜCRETSİZ" if ucretsiz else "ÜCRETLİ", font=FONTLAR["kucuk"],
+                 bg=RENKLER["yesil_acik"] if ucretsiz else RENKLER["deniz_acik"],
+                 fg=RENKLER["yesil"] if ucretsiz else RENKLER["deniz"], padx=8, pady=1
+                 ).pack(side="bottom", anchor="w", padx=14, pady=(0, 10))
+
+    def _imkanlara_kaydir(self):
+        """Navbar'daki 'İmkanlar' bağlantısı: ana sayfayı imkanlar bölümüne kaydırır."""
+        self.update_idletasks()
+        toplam = max(self.icerik.winfo_height(), 1)
+        self.ana_tuval.yview_moveto(self.imkan_bolumu.winfo_y() / toplam)
+
+    # =========================================================================
+    # BÖLÜM 4: OTEL HAKKINDA VE AVANTAJLAR ŞERİDİ
     # =========================================================================
     def _otel_bilgi_bolumu(self):
         """Ana sayfanın alt kısmını gerçek otel bilgileriyle dolduran sade 3 sütunlu alan."""
@@ -650,7 +712,7 @@ class AnaEkran(BasePanel):
             ).pack(fill="x")
 
     # =========================================================================
-    # BÖLÜM 4: KIVRIMLI DALGA ALT BİLGİ (FOOTER)
+    # BÖLÜM 5: KIVRIMLI DALGA ALT BİLGİ (FOOTER)
     # =========================================================================
     def _dalga_alt_bilgi(self):
         """Sayfanın en altında pikselsiz anti-alias pastel mavi dalga alt bilgi şeridi."""
@@ -971,6 +1033,7 @@ class Uygulama(tk.Tk):
         self.sistem = sistem
         self.sayfalar = {}
         self.aktif_sayfa_adi = None
+        self.yonetici_oturumu = False       # yönetici girişi yapılınca True, çıkışta/zaman aşımında False
         self._gecis_animasyon_id = None
 
     def _pencereyi_ortala(self, genislik, yukseklik):

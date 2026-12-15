@@ -1,15 +1,18 @@
 """Arayüzsüz hızlı test: python test_sistem.py
 
 Tüm iş mantığını (rezervasyon, çakışma, kapasite, hatalı girişler, iptal, güncelleme, admin, doluluk,
-istatistik, dosyaya kaydetme) saniyeler içinde dener. Geçici bir klasörde çalışır, gerçek data/
+istatistik, yorum/öneri kutusu, güvenlik, dosyaya kaydetme) saniyeler içinde dener. Geçici bir klasörde çalışır, gerçek data/
 klasörüne dokunmaz. Çıktıdaki tablo rapordaki "Test senaryoları" bölümüne (Beklenen / Gerçekleşen)
 doğrudan aktarılabilir.
 """
 import tempfile
 from datetime import date, timedelta
 
-from hatalar import (CakismaHatasi, GecersizGirisHatasi, KapasiteHatasi, KayitBulunamadiHatasi,
-                     OtelHatasi, TarihHatasi)
+import json
+import os
+
+from hatalar import (CakismaHatasi, GecersizGirisHatasi, GirisKilitliHatasi, KapasiteHatasi,
+                     KayitBulunamadiHatasi, OtelHatasi, TarihHatasi, VeriHatasi)
 from sistem import OtelSistemi
 from veri import JsonDeposu
 
@@ -174,6 +177,74 @@ if ist:
     kontrol("Tip gelirleri toplamı = toplam gelir", sum(ist["tip_gelirleri"].values()) == gelir,
             ist["tip_gelirleri"])
 
+print("\n=== Yorum ve öneri kutusu ===")
+dene("Yorum gönderme (isimli, 5 puan)", BASARILI,
+     sistem.yorum_ekle, "Ayşe Yılmaz", "Yorum", 5, "Odalar çok temiz, personel çok ilgiliydi.")
+dene("Öneri gönderme (isimsiz)", BASARILI,
+     sistem.yorum_ekle, "", "Öneri", 4, "Havuz başına biraz daha şemsiye konabilir.")
+dene("Soru gönderme", BASARILI,
+     sistem.yorum_ekle, "Ali", "Soru", 3, "Havalimanı transferi için ne kadar önceden haber vermeliyim?")
+kontrol("İsim boşsa 'Misafir' yazılır", sistem.yorum_bul(2).ad == "Misafir", sistem.yorum_bul(2).ad)
+dene("Aynı mesajı tekrar gönderme", GecersizGirisHatasi,
+     sistem.yorum_ekle, "Ali", "Soru", 3, "Havalimanı transferi için ne kadar önceden haber vermeliyim?")
+dene("Çok kısa mesaj", GecersizGirisHatasi, sistem.yorum_ekle, "Ali", "Yorum", 5, "iyi")
+dene("Çok uzun mesaj (501 karakter)", GecersizGirisHatasi, sistem.yorum_ekle, "Ali", "Yorum", 5, "a" * 501)
+dene("Geçersiz puan (6)", GecersizGirisHatasi, sistem.yorum_ekle, "Ali", "Yorum", 6, "Puanı sınır dışında.")
+dene("Geçersiz puan (0)", GecersizGirisHatasi, sistem.yorum_ekle, "Ali", "Yorum", 0, "Puanı sınır dışında.")
+dene("Geçersiz tür", GecersizGirisHatasi, sistem.yorum_ekle, "Ali", "Reklam", 3, "Geçersiz tür denemesi.")
+dene("İsimde rakam", GecersizGirisHatasi, sistem.yorum_ekle, "Ali123", "Yorum", 3, "İsim kontrolü denemesi.")
+gizli = sistem.yorum_ekle("Can", "Şikayet", 2, "  Gece\x00 klima\x07 çok ses yaptı.\nDüzeltilmeli.  ")
+kontrol("Görünmeyen karakterler temizlendi", gizli.metin == "Gece klima çok ses yaptı.\nDüzeltilmeli.",
+        repr(gizli.metin))
+kontrol("En yeni yorum listenin başında", sistem.yorumlari_getir()[0] is gizli,
+        [y.yorum_no for y in sistem.yorumlari_getir()])
+kontrol("Türe göre süzme (Öneri)", [y.yorum_no for y in sistem.yorumlari_getir("Öneri")] == [2],
+        [y.yorum_no for y in sistem.yorumlari_getir("Öneri")])
+kontrol("Metin araması (klima)", [y.yorum_no for y in sistem.yorumlari_getir(metin="klima")] == [4],
+        [y.yorum_no for y in sistem.yorumlari_getir(metin="klima")])
+dene("Okundu işaretleme (#1)", BASARILI, sistem.yorum_okundu_yap, 1)
+kontrol("Sadece okunmamışlar 3 tane", len(sistem.yorumlari_getir(sadece_yeni=True)) == 3,
+        [y.yorum_no for y in sistem.yorumlari_getir(sadece_yeni=True)])
+ozet = sistem.yorum_ozeti()
+kontrol("Yorum özeti (4 yorum, 3 yeni, ort. 3.5)",
+        ozet["toplam"] == 4 and ozet["yeni"] == 3 and ozet["ortalama_puan"] == 3.5, ozet)
+dene("Olmayan yorumu silme (#99)", KayitBulunamadiHatasi, sistem.yorum_sil, 99)
+dene("Yorum silme (#3)", BASARILI, sistem.yorum_sil, 3)
+kontrol("Otel imkanları listesi dolu", len(sistem.imkanlari_getir()) >= 6,
+        [i["ad"] for i in sistem.imkanlari_getir()])
+
+print("\n=== Güvenlik ===")
+admin_dosyasi = json.load(open(os.path.join(KLASOR, "admin.json"), encoding="utf-8"))
+kontrol("Şifre dosyada açık yazılmıyor", "sifre" not in admin_dosyasi
+        and "antalya07" not in json.dumps(admin_dosyasi), list(admin_dosyasi))
+kontrol("3. hatalı denemeden önce kilit yok", sistem.kilit_kalan_sure() == 0)
+dene("3. hatalı giriş kilitler", GirisKilitliHatasi, sistem.admin_giris, "admin", "yanlis")
+dene("Kilitliyken doğru şifre de reddedilir", GirisKilitliHatasi, sistem.admin_giris, "admin", "antalya07")
+sistem._kilit_bitis = 0                         # 30 saniye beklemek yerine kilit süresini bitiriyoruz
+kontrol("Kilit bitince doğru şifre kabul", sistem.admin_giris("admin", "antalya07"))
+dene("Şifre değiştirme: eski şifre yanlış", GecersizGirisHatasi,
+     sistem.sifre_degistir, "yanlis", "MaviKoy2027", "MaviKoy2027")
+dene("Şifre değiştirme: tekrar tutmuyor", GecersizGirisHatasi,
+     sistem.sifre_degistir, "antalya07", "MaviKoy2027", "MaviKoy2028")
+dene("Şifre değiştirme: çok kısa", GecersizGirisHatasi, sistem.sifre_degistir, "antalya07", "ab12", "ab12")
+dene("Şifre değiştirme: rakam yok", GecersizGirisHatasi,
+     sistem.sifre_degistir, "antalya07", "sadeceharf", "sadeceharf")
+dene("Şifre değiştirme: başarılı", BASARILI, sistem.sifre_degistir, "antalya07", "MaviKoy2027", "MaviKoy2027")
+kontrol("Yeni şifre ile giriş", sistem.admin_giris("admin", "MaviKoy2027"))
+kontrol("Eski şifre artık geçmiyor", not sistem.admin_giris("admin", "antalya07"))
+dene("40 karakterden uzun ad", GecersizGirisHatasi,
+     sistem.rezervasyon_olustur, "A" * 41, "Kaya", "05551112233", 101, gun(60), gun(61), 1)
+
+eski_klasor = tempfile.mkdtemp()               # eski sürümden kalma düz şifreli admin.json
+with open(os.path.join(eski_klasor, "admin.json"), "w", encoding="utf-8") as f:
+    json.dump({"kullanici": "admin", "sifre": "antalya07"}, f)
+eski = OtelSistemi(JsonDeposu(eski_klasor))
+kontrol("Düz şifreli eski dosya özete çevrildi",
+        "sifre" not in eski._admin and eski.admin_giris("admin", "antalya07"), list(eski._admin))
+with open(os.path.join(eski_klasor, "rezervasyonlar.json"), "w", encoding="utf-8") as f:
+    json.dump([{"rez_no": "ANT-1001", "ad": "Eksik"}], f)
+dene("Elle bozulmuş kayıt anlaşılır hata verir", VeriHatasi, OtelSistemi, JsonDeposu(eski_klasor))
+
 print("\n=== Dosyaya kaydetme ===")
 yeniden = OtelSistemi(JsonDeposu(KLASOR))      # program kapatılıp açılmış gibi
 kontrol("Rezervasyonlar dosyadan geri okundu", len(yeniden.rezervasyonlar) == len(sistem.rezervasyonlar),
@@ -182,6 +253,9 @@ kontrol("Güncel fiyat dosyada (101 = 1750)", yeniden.oda_bul(101).fiyat == 1750
 kontrol("İptal durumu dosyada", not yeniden.rezervasyon_bul("ANT-1001").aktif_mi)
 kontrol("Yeni numara kaldığı yerden devam", yeniden._yeni_rez_no() == "ANT-1007",
         yeniden._yeni_rez_no())
+kontrol("Yorumlar ve okundu bilgisi dosyada", len(yeniden.yorumlar) == 3 and not yeniden.yorum_bul(1).yeni_mi,
+        yeniden.yorumlar)
+kontrol("Değişen şifre dosyada", yeniden.admin_giris("admin", "MaviKoy2027"))
 
 # ------------------------------------------------------------ rapor tablosu
 print("\n| No | Test | Beklenen | Gerçekleşen | Sonuç |")

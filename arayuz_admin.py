@@ -1,12 +1,13 @@
 # Kıvrımlı organik dalgalı modern yönetici giriş ekranı (AdminGiris) ve yönetici paneli (AdminPaneli).
 from datetime import date, timedelta
 from pathlib import Path
+import time
 import tkinter as tk
 from tkinter import messagebox, ttk
 
 from arayuz_ana import BasePanel, hata_goster
-from hatalar import OtelHatasi
-from modeller import ODA_TIPLERI, tarih_coz, tarih_yaz
+from hatalar import GirisKilitliHatasi, OtelHatasi
+from modeller import ODA_TIPLERI, YORUM_TURLERI, tarih_coz, tarih_yaz
 from stil import (FONTLAR, OTEL_ADI, RENKLER, InlineHataKarti, ModernGiris, ModernSayac, ModernSecici,
                   dalga_gorsel_yolu)
 
@@ -21,6 +22,7 @@ except ImportError:
     MATPLOTLIB_VAR = False
 
 GORSEL_KLASORU = Path(__file__).resolve().parent / "gorseller"
+OTURUM_ZAMAN_ASIMI = 10 * 60      # saniye: bu kadar süre işlem yapılmazsa yönetici oturumu kapanır
 
 
 class AdminGiris(BasePanel):
@@ -224,9 +226,18 @@ class AdminGiris(BasePanel):
     def giris_yap(self):
         """Giriş bilgilerini doğrular; hatalıysa popup yerine saydam kırmızı kartta mesaj gösterir."""
         self.giris_hata.gizle()
-        if self.sistem.admin_giris(self.kullanici.get(), self.sifre.get()):
+        try:
+            basarili = self.sistem.admin_giris(self.kullanici.get(), self.sifre.get())
+        except GirisKilitliHatasi as e:
+            self.sifre.delete(0, tk.END)
+            self.giris_hata.goster(e, baslik="Giriş Geçici Olarak Kilitlendi")
+            return
+        self.sifre.delete(0, tk.END)          # şifre ekranda/bellekte kutuda bekletilmez
+        if basarili:
+            self.uygulama.yonetici_oturumu = True
             self.uygulama.goster("admin", yon="sol")
         else:
+            # Hangisinin yanlış olduğu söylenmez: kullanıcı adını tahmin etmeyi zorlaştırır
             self.giris_hata.goster(
                 "Kullanıcı adı ya da şifre hatalı. Lütfen bilgilerinizi kontrol edip tekrar deneyin.",
                 baslik="Oturum Açılamadı",
@@ -296,6 +307,7 @@ class AdminPaneli(BasePanel):
         ("Odalar", "_odalar_sekmesi"),
         ("Rezervasyonlar", "_rezervasyonlar_sekmesi"),
         ("Müşteriler", "_musteriler_sekmesi"),
+        ("Yorum ve Öneriler", "_yorumlar_sekmesi"),
         ("Doluluk", "_doluluk_sekmesi"),
         ("Gelir ve İstatistik", "_gelir_sekmesi"),
         ("Grafik", "_grafik_sekmesi"),
@@ -311,6 +323,10 @@ class AdminPaneli(BasePanel):
         self.aktif_bolum = 0
         self.grafik_tuvalleri = []
         self.musteri_siralama = ("giris", False)     # (kolon, ters mi)
+        self._son_islem = time.monotonic()           # oturum zaman aşımı için son fare/klavye hareketi
+        self._zaman_asimi_id = None
+        for olay in ("<Any-KeyPress>", "<Any-ButtonPress>", "<Motion>"):   # her hareket süreyi sıfırlar
+            self.bind_all(olay, self._islem_yapildi, add="+")
 
         self._ust_cubuk()
         govde = tk.Frame(self, bg=RENKLER["kum"])
@@ -348,6 +364,8 @@ class AdminPaneli(BasePanel):
                  fg=RENKLER["gri_kenar"]).pack(side="left", pady=(6, 0))
         self.buton(bar, "ÇIKIŞ", self.cikis_yap, renk=RENKLER["kirmizi"],
                    hover_renk=RENKLER["kirmizi_koyu"]).pack(side="right")
+        self.buton(bar, "ŞİFRE DEĞİŞTİR", self.sifre_degistir_penceresi,
+                   renk=RENKLER["deniz"]).pack(side="right", padx=10)
 
     def _yan_menu(self, ebeveyn):
         """Solda koyu dikey menü: müşteri panelinden görsel olarak ayrılsın diye dashboard düzeni."""
@@ -384,15 +402,51 @@ class AdminPaneli(BasePanel):
 
     def cikis_yap(self):
         if messagebox.askyesno("Çıkış", "Yönetici panelinden çıkılsın mı?"):
-            self.bolum_sec(0)
-            self.uygulama.goster("ana", yon="sag")
+            self.oturumu_kapat()
+
+    def oturumu_kapat(self):
+        """Oturumu kapatır: zamanlayıcı durur, panel bir daha girişsiz açılamaz."""
+        self.uygulama.yonetici_oturumu = False
+        if self._zaman_asimi_id is not None:
+            self.after_cancel(self._zaman_asimi_id)
+            self._zaman_asimi_id = None
+        self.bolum_sec(0)
+        self.uygulama.goster("ana", yon="sag")
+
+    # ================================================================ oturum güvenliği
+    def _islem_yapildi(self, _olay=None):
+        self._son_islem = time.monotonic()
+
+    def _zaman_asimini_kontrol_et(self):
+        """30 saniyede bir bakar: yönetici uzun süredir bir şey yapmadıysa oturumu kendiliğinden kapatır."""
+        self._zaman_asimi_id = None
+        if not self.uygulama.yonetici_oturumu:
+            return
+        if time.monotonic() - self._son_islem >= OTURUM_ZAMAN_ASIMI:
+            for pencere in self.winfo_children():     # açık küçük pencereleri (detay, şifre) kapat
+                if isinstance(pencere, tk.Toplevel):
+                    pencere.destroy()
+            self.oturumu_kapat()
+            messagebox.showinfo("Oturum kapandı",
+                                f"{OTURUM_ZAMAN_ASIMI // 60} dakika işlem yapılmadığı için güvenlik amacıyla "
+                                "yönetici oturumu kapatıldı.")
+            return
+        self._zaman_asimi_id = self.after(30_000, self._zaman_asimini_kontrol_et)
 
     def yenile(self):
         """Panel her açıldığında ya da veri değişince tüm bölümler güncellenir."""
+        if not self.uygulama.yonetici_oturumu:
+            # Giriş yapılmadan panel açılamaz (ör. kodda yanlışlıkla goster("admin") çağrılırsa)
+            self.after_idle(lambda: self.uygulama.goster("admin_giris", yon="sag"))
+            return
+        if self._zaman_asimi_id is None:
+            self._son_islem = time.monotonic()
+            self._zaman_asimi_id = self.after(30_000, self._zaman_asimini_kontrol_et)
         self._ozet_yenile()
         self._odalar_yenile()
         self._rezervasyonlar_yenile()
         self._musteriler_yenile()
+        self._yorumlar_yenile()
         self._doluluk_yenile()
         self._gelir_yenile()
         if self.BOLUMLER[self.aktif_bolum][0] == "Grafik":
@@ -523,9 +577,11 @@ class AdminPaneli(BasePanel):
                  f"{len(dol['bos'])} boş  ·  doluluk %{dol['oran']:g}")
         self.ozet_cubuk["value"] = dol["oran"]
         hareket = self.sistem.gunluk_hareketler(bugun)
+        yorum = self.sistem.yorum_ozeti()
         self.ozet_hareket.configure(
             text=f"Bugün giriş yapacak: {len(hareket['girisler'])}   ·   "
-                 f"Bugün çıkış yapacak: {len(hareket['cikislar'])}")
+                 f"Bugün çıkış yapacak: {len(hareket['cikislar'])}   ·   "
+                 f"Okunmamış görüş/öneri: {yorum['yeni']}")
         self.tabloyu_temizle(self.son_tablo)
         sonlar = self.sistem.rezervasyon_ara("")[-5:][::-1]
         for sira, rez in enumerate(sonlar):
@@ -838,7 +894,171 @@ class AdminPaneli(BasePanel):
         farkli = len({m["telefon"] for m in satirlar})
         self.musteri_ozet.configure(text=f"Toplam {len(satirlar)} kayıt, {farkli} farklı müşteri (telefona göre)")
 
-    # ================================================================ 5) DOLULUK
+    # ================================================================ 5) YORUM VE ÖNERİLER
+    def _yorumlar_sekmesi(self, sayfa):
+        self.baslik(sayfa, "Yorum ve Öneriler",
+                    "Müşterilerin Görüş ve Öneri sekmesinden gönderdiği mesajlar. En yeni en üstte.")
+        izgara = tk.Frame(sayfa, bg=RENKLER["kum"])
+        izgara.pack(fill="x")
+        self.yorum_kartlari = {}
+        kartlar = (("toplam", "TOPLAM MESAJ", RENKLER["deniz"]), ("yeni", "OKUNMAMIŞ", RENKLER["kirmizi"]),
+                   ("ortalama_puan", "ORTALAMA PUAN", RENKLER["portakal_koyu"]),
+                   ("dagilim", "YORUM · ÖNERİ · SORU · ŞİKAYET", RENKLER["lacivert"]))
+        for sutun, (anahtar, yazi, renk) in enumerate(kartlar):
+            kutu = self.kart(izgara, padx=14, pady=6)
+            kutu.grid(row=0, column=sutun, sticky="nsew", padx=6, pady=(0, 6))
+            tk.Label(kutu, text=yazi, font=FONTLAR["kucuk"], bg=RENKLER["kart"],
+                     fg=RENKLER["soluk_yazi"], anchor="w").pack(fill="x")
+            deger = tk.Label(kutu, text="-", font=(FONTLAR["baslik"][0], 16, "bold"), bg=RENKLER["kart"],
+                             fg=renk, anchor="w")
+            deger.pack(fill="x")
+            self.yorum_kartlari[anahtar] = deger
+            izgara.columnconfigure(sutun, weight=1)
+
+        ust = tk.Frame(sayfa, bg=RENKLER["kum"])
+        ust.pack(fill="x", pady=(2, 8))
+        tk.Label(ust, text="Tür:", font=FONTLAR["kalin"], bg=RENKLER["kum"]).pack(side="left", padx=(6, 6))
+        self.yorum_tur_filtresi = ModernSecici(ust, ("Tümü",) + YORUM_TURLERI, genislik=10,
+                                               degisince=lambda _t: self._yorumlar_yenile())
+        self.yorum_tur_filtresi.pack(side="left")
+        self.yorum_arama = ModernGiris(ust, width=24)
+        self.yorum_arama.pack(side="left", padx=(14, 0))
+        self.yorum_arama.bind("<KeyRelease>", lambda _e: self._yorumlar_yenile())
+        self.sadece_okunmamis = tk.BooleanVar(value=False)
+        tk.Checkbutton(ust, text="Sadece okunmamışlar", variable=self.sadece_okunmamis,
+                       command=self._yorumlar_yenile, font=FONTLAR["normal"], bg=RENKLER["kum"],
+                       activebackground=RENKLER["kum"], fg=RENKLER["yazi"]).pack(side="left", padx=14)
+
+        kutu = self.tablo_olustur(sayfa, ("no", "tarih", "ad", "tur", "puan", "durum", "mesaj"),
+                                  ("No", "Tarih", "Ad", "Tür", "Puan", "Durum", "Mesaj"),
+                                  (45, 90, 120, 75, 85, 80, 330), yukseklik=7)
+        kutu.pack(fill="both", expand=True)
+        self.yorum_tablosu = kutu.tablo
+        self.yorum_tablosu.column("mesaj", anchor="w")
+        self.yorum_tablosu.tag_configure("yeni", font=FONTLAR["kalin"])
+        self.yorum_tablosu.bind("<<TreeviewSelect>>", lambda _e: self._yorum_detayini_goster())
+
+        detay = self.kart(sayfa, padx=12, pady=8)
+        detay.pack(fill="x", pady=(8, 0))
+        self.yorum_detay_baslik = tk.Label(detay, text="Mesajın tamamını görmek için tablodan bir satır seçin.",
+                                           font=FONTLAR["kalin"], bg=RENKLER["kart"], fg=RENKLER["yazi"],
+                                           anchor="w")
+        self.yorum_detay_baslik.pack(fill="x")
+        self.yorum_detay_metin = tk.Text(detay, height=4, wrap="word", font=FONTLAR["normal"],
+                                         bg=RENKLER["kart"], fg=RENKLER["yazi"], relief="flat", bd=0,
+                                         highlightthickness=0)
+        self.yorum_detay_metin.pack(fill="x", pady=(4, 6))
+        self.yorum_detay_metin.configure(state="disabled")     # yönetici sadece okur, metni değiştiremez
+        butonlar = tk.Frame(detay, bg=RENKLER["kart"])
+        butonlar.pack(fill="x")
+        self.okundu_btn = self.buton(butonlar, "OKUNDU İŞARETLE", self.yorum_okundu_degistir)
+        self.okundu_btn.pack(side="left")
+        self.buton(butonlar, "SİL", self.yorum_sil, renk=RENKLER["kirmizi"]).pack(side="left", padx=10)
+
+    @staticmethod
+    def yildiz_yaz(puan):
+        return "★" * puan + "☆" * (5 - puan)
+
+    def _yorumlar_yenile(self):
+        secili = self.yorum_tablosu.selection()
+        secili_no = self.yorum_tablosu.item(secili[0], "values")[0] if secili else None
+        ozet = self.sistem.yorum_ozeti()
+        self.yorum_kartlari["toplam"].configure(text=str(ozet["toplam"]))
+        self.yorum_kartlari["yeni"].configure(text=str(ozet["yeni"]))
+        self.yorum_kartlari["ortalama_puan"].configure(
+            text=f"{ozet['ortalama_puan']:g} / 5" if ozet["toplam"] else "-")
+        self.yorum_kartlari["dagilim"].configure(text="  ·  ".join(str(n) for n in ozet["tur_sayilari"].values()))
+        # Menüde okunmamış sayısı görünsün: "Yorum ve Öneriler (3)"
+        indeks = [ad for ad, _m in self.BOLUMLER].index("Yorum ve Öneriler")
+        self.menu_butonlari[indeks].configure(
+            text=f"Yorum ve Öneriler ({ozet['yeni']})" if ozet["yeni"] else "Yorum ve Öneriler")
+
+        self.tabloyu_temizle(self.yorum_tablosu)
+        yorumlar = self.sistem.yorumlari_getir(self.yorum_tur_filtresi.get(), self.sadece_okunmamis.get(),
+                                               self.yorum_arama.get())
+        for sira, y in enumerate(yorumlar):
+            kisa = " ".join(y.metin.split())                       # alt satırlar tabloda tek satır olsun
+            kisa = kisa if len(kisa) <= 60 else kisa[:57] + "..."
+            satir = self.yorum_tablosu.insert(
+                "", "end", tags=self.satir_etiketi(sira, ("yeni",) if y.yeni_mi else ()),
+                values=(y.yorum_no, tarih_yaz(y.tarih), y.ad, y.tur, self.yildiz_yaz(y.puan),
+                        "Yeni" if y.yeni_mi else "Okundu", kisa))
+            if str(y.yorum_no) == str(secili_no):
+                self.yorum_tablosu.selection_set(satir)
+        if not self.yorum_tablosu.selection():
+            self._yorum_detayini_goster()
+
+    def _yorum_detayini_goster(self):
+        secim = self.yorum_tablosu.selection()
+        self.yorum_detay_metin.configure(state="normal")
+        self.yorum_detay_metin.delete("1.0", tk.END)
+        if not secim:
+            self.yorum_detay_baslik.configure(text="Mesajın tamamını görmek için tablodan bir satır seçin.")
+            self.okundu_btn.configure(text="OKUNDU İŞARETLE")
+        else:
+            yorum = self.islem_yap(self.sistem.yorum_bul, self.yorum_tablosu.item(secim[0], "values")[0])
+            if yorum:
+                self.yorum_detay_baslik.configure(
+                    text=f"#{yorum.yorum_no}  ·  {yorum.tur}  ·  {yorum.ad}  ·  {tarih_yaz(yorum.tarih)}  ·  "
+                         f"{self.yildiz_yaz(yorum.puan)}")
+                self.yorum_detay_metin.insert("1.0", yorum.metin)
+                self.okundu_btn.configure(text="OKUNDU İŞARETLE" if yorum.yeni_mi else "OKUNMADI YAP")
+        self.yorum_detay_metin.configure(state="disabled")
+
+    def yorum_okundu_degistir(self):
+        no = self.secili_deger(self.yorum_tablosu, "Önce tablodan bir mesaj seçin.")
+        if no is None:
+            return
+        yorum = self.islem_yap(self.sistem.yorum_bul, no)
+        if yorum and self.islem_yap(self.sistem.yorum_okundu_yap, no, yorum.yeni_mi):
+            self._yorumlar_yenile()
+            self._ozet_yenile()
+            self._yorum_detayini_goster()
+
+    def yorum_sil(self):
+        no = self.secili_deger(self.yorum_tablosu, "Önce tablodan bir mesaj seçin.")
+        if no is None or not messagebox.askyesno("Mesajı sil", f"#{no} numaralı mesaj kalıcı olarak silinsin mi?"):
+            return
+        self.islem_yap(self.sistem.yorum_sil, no)
+        self._yorumlar_yenile()
+        self._ozet_yenile()
+
+    # ================================================================ ŞİFRE DEĞİŞTİRME
+    def sifre_degistir_penceresi(self):
+        pencere = self._kucuk_pencere("Şifre Değiştir")
+        icerik = tk.Frame(pencere, bg=RENKLER["beyaz"], padx=22, pady=18)
+        icerik.pack()
+        tk.Label(icerik, text="Yönetici şifresini değiştir", font=FONTLAR["alt_baslik"], bg=RENKLER["beyaz"],
+                 fg=RENKLER["yazi"]).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 10))
+        kutular = []
+        for satir, yazi in enumerate(("Mevcut şifre", "Yeni şifre", "Yeni şifre (tekrar)"), start=1):
+            tk.Label(icerik, text=yazi, font=FONTLAR["kalin"], bg=RENKLER["beyaz"],
+                     fg=RENKLER["yazi"]).grid(row=satir, column=0, sticky="w", pady=5, padx=(0, 12))
+            kutu = ModernGiris(icerik, width=22, show="•")
+            kutu.grid(row=satir, column=1, pady=5)
+            kutular.append(kutu)
+        tk.Label(icerik, text="En az 8 karakter, en az bir harf ve bir rakam, boşluksuz.", font=FONTLAR["kucuk"],
+                 bg=RENKLER["beyaz"], fg=RENKLER["soluk_yazi"]).grid(row=4, column=0, columnspan=2, sticky="w")
+        bilgi = tk.Label(icerik, text="", font=FONTLAR["normal"], bg=RENKLER["beyaz"], wraplength=330,
+                         justify="left")
+        bilgi.grid(row=5, column=0, columnspan=2, sticky="w", pady=(8, 0))
+
+        def kaydet():
+            try:
+                self.sistem.sifre_degistir(*(k.get() for k in kutular))
+            except OtelHatasi as hata:
+                bilgi.configure(text=str(hata), fg=RENKLER["kirmizi"])
+                return
+            finally:
+                for kutu in kutular:              # yazılan şifreler kutularda bekletilmez
+                    kutu.delete(0, tk.END)
+            messagebox.showinfo("Şifre değişti", "Yönetici şifresi güncellendi.", parent=pencere)
+            pencere.destroy()
+
+        self.buton(icerik, "KAYDET", kaydet).grid(row=6, column=1, sticky="e", pady=(12, 0))
+        kutular[0].kutu.focus_set()
+
+    # ================================================================ 6) DOLULUK
     def _doluluk_sekmesi(self, sayfa):
         self.baslik(sayfa, "Doluluk Durumu", "Bir tarih seçin: o gece hangi odalar dolu, kimler otelde?")
         ust = tk.Frame(sayfa, bg=RENKLER["kum"])
@@ -916,7 +1136,7 @@ class AdminPaneli(BasePanel):
             fg=RENKLER["kirmizi"] if sonuc["oran"] >= 80 else RENKLER["yazi"])
         self.doluluk_cubuk["value"] = sonuc["oran"]
 
-    # ================================================================ 6) GELİR VE İSTATİSTİK
+    # ================================================================ 7) GELİR VE İSTATİSTİK
     def _gelir_sekmesi(self, sayfa):
         self.baslik(sayfa, "Gelir ve İstatistik", "İptal edilen rezervasyonlar gelire dahil edilmez.")
         izgara = tk.Frame(sayfa, bg=RENKLER["kum"])
@@ -964,7 +1184,7 @@ class AdminPaneli(BasePanel):
             for sira, (ad, tutar) in enumerate(sozluk.items()):
                 tablo.insert("", "end", tags=self.satir_etiketi(sira), values=(ad, self.para(tutar)))
 
-    # ================================================================ 7) GRAFİK (ek özellik)
+    # ================================================================ 8) GRAFİK (ek özellik)
     def _grafik_sekmesi(self, sayfa):
         self.baslik(sayfa, "Doluluk Grafiği", "Ek özellik: Matplotlib ile önümüzdeki günlerin doluluk oranı.")
         if not MATPLOTLIB_VAR:

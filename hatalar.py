@@ -25,5 +25,9 @@ class KayitBulunamadiHatasi(OtelHatasi):
     """Olmayan oda ya da rezervasyon numarası."""
 
 
+class GirisKilitliHatasi(OtelHatasi):
+    """Arka arkaya çok fazla hatalı yönetici girişi yapıldı; giriş bir süre kilitli."""
+
+
 class VeriHatasi(OtelHatasi):
     """JSON dosyası okunamadı ya da yazılamadı."""

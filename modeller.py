@@ -6,6 +6,10 @@ from hatalar import GecersizGirisHatasi, TarihHatasi
 
 TARIH_BICIMI = "%d.%m.%Y"          # GG.AA.YYYY
 ODA_TIPLERI = ("Tek Kişilik", "Çift Kişilik", "Aile Odası", "Suit")
+YORUM_TURLERI = ("Yorum", "Öneri", "Soru", "Şikayet")
+ISIM_EN_UZUN = 40           # ad ve soyad için üst sınır (aşırı uzun girişler dosyayı şişirmesin)
+YORUM_EN_KISA = 10          # "iyi" gibi tek kelimelik mesajlar yerine en az bir cümle
+YORUM_EN_UZUN = 500
 
 
 def tarih_coz(metin):
@@ -156,6 +160,59 @@ class Rezervasyon:
     __repr__ = __str__          # listelerde ve hata ayıklarken okunur görünsün
 
 
+class Yorum:
+    """Müşterinin yorum/öneri kutusuna yazdığı mesaj. Yönetici panelinde okunur."""
+    YENI = "yeni"
+    OKUNDU = "okundu"
+
+    def __init__(self, yorum_no, ad, tur, puan, metin, tarih, durum=YENI):
+        self.yorum_no = _pozitif_tamsayi(yorum_no, "Yorum numarası")
+        ad = metni_temizle(ad)
+        self.ad = _isim_dogrula(ad, "Ad soyad") if ad else "Misafir"     # isim yazmak zorunlu değil
+        if tur not in YORUM_TURLERI:
+            raise GecersizGirisHatasi(f"Mesaj türü şunlardan biri olmalı: {', '.join(YORUM_TURLERI)}")
+        self.tur = tur
+        self.puan = _pozitif_tamsayi(puan, "Puan")
+        if self.puan > 5:
+            raise GecersizGirisHatasi("Puan 1 ile 5 arasında olmalı.")
+        metin = metni_temizle(metin, satir_sonu=True)
+        if len(metin) < YORUM_EN_KISA:
+            raise GecersizGirisHatasi(f"Mesajınız en az {YORUM_EN_KISA} karakter olmalı.")
+        if len(metin) > YORUM_EN_UZUN:
+            raise GecersizGirisHatasi(f"Mesajınız en fazla {YORUM_EN_UZUN} karakter olabilir.")
+        self.metin = metin
+        self.tarih = tarih                  # date nesnesi
+        if durum not in (Yorum.YENI, Yorum.OKUNDU):
+            raise GecersizGirisHatasi("Yorum durumu 'yeni' ya da 'okundu' olmalı.")
+        self.durum = durum
+
+    @property
+    def yeni_mi(self):
+        return self.durum == Yorum.YENI
+
+    def to_dict(self):
+        return {"yorum_no": self.yorum_no, "ad": self.ad, "tur": self.tur, "puan": self.puan,
+                "metin": self.metin, "tarih": tarih_yaz(self.tarih), "durum": self.durum}
+
+    @classmethod
+    def from_dict(cls, d):
+        return cls(d["yorum_no"], d["ad"], d["tur"], d["puan"], d["metin"], tarih_coz(d["tarih"]),
+                   d.get("durum", cls.YENI))
+
+    def __str__(self):
+        return f"#{self.yorum_no} {self.tur} ({self.puan}/5) - {self.ad}"
+
+    __repr__ = __str__
+
+
+def metni_temizle(deger, satir_sonu=False):
+    """Kontrol karakterlerini (görünmeyen özel karakterler) atar, baştaki/sondaki boşlukları siler.
+    satir_sonu=True ise mesajdaki normal alt satırlar korunur."""
+    izinli = "\n" if satir_sonu else ""
+    temiz = "".join(h for h in str(deger) if h.isprintable() or h in izinli)
+    return temiz.strip()
+
+
 def _pozitif_tamsayi(deger, alan):
     try:
         deger = int(deger)
@@ -176,6 +233,8 @@ def _bos_olamaz(deger, alan):
 def _isim_dogrula(deger, alan):
     """Ad ve soyad boş olamaz, sadece harf (Türkçe harfler dahil), boşluk, kesme ve tire içerebilir."""
     deger = " ".join(_bos_olamaz(deger, alan).split())     # fazla boşlukları teke indirir
+    if len(deger) > ISIM_EN_UZUN:
+        raise GecersizGirisHatasi(f"{alan} en fazla {ISIM_EN_UZUN} karakter olabilir.")
     if not all(harf.isalpha() or harf in " '-" for harf in deger):
         raise GecersizGirisHatasi(f"{alan} sadece harflerden oluşmalı.")
     return deger
