@@ -18,25 +18,29 @@ YORUM_DOSYASI = "yorumlar.json"
 ISLEM_DOSYASI = "islem_kaydi.json"
 ISLEM_KAYDI_SINIRI = 2000       # dosya sonsuza kadar büyümesin: en eski kayıtlar silinir
 
+# Gecelik fiyatlar (sezon dışı, sadece oda): Aralık 2026'da Antalya/Lara'daki butik ve 4-5 yıldızlı otellerin
+# rezervasyon sitelerindeki gecelik fiyatlarına (yaklaşık 3.500 - 25.000 TL) göre belirlendi.
 VARSAYILAN_ODALAR = (
-    [{"oda_no": n, "tip": "Tek Kişilik", "kapasite": 1, "fiyat": 1500} for n in (101, 102, 103)]
-    + [{"oda_no": n, "tip": "Çift Kişilik", "kapasite": 2, "fiyat": 2500} for n in (104, 105, 106)]
-    + [{"oda_no": n, "tip": "Aile Odası", "kapasite": 4, "fiyat": 3800} for n in (201, 202, 203, 204)]
-    + [{"oda_no": n, "tip": "Suit", "kapasite": 4, "fiyat": 6500} for n in (301, 1905)]
+    [{"oda_no": n, "tip": "Tek Kişilik", "kapasite": 1, "fiyat": 3000} for n in (101, 102, 103)]
+    + [{"oda_no": n, "tip": "Çift Kişilik", "kapasite": 2, "fiyat": 4500} for n in (104, 105, 106)]
+    + [{"oda_no": n, "tip": "Aile Odası", "kapasite": 4, "fiyat": 7000} for n in (201, 202, 203, 204)]
+    + [{"oda_no": n, "tip": "Suit", "kapasite": 4, "fiyat": 12000} for n in (301, 1905)]
 )
 VARSAYILAN_ADMIN = {"kullanici": "admin", "sifre": "antalya07"}
 
 INDIRIM_GECE = 7        # Ek özellik: 7 gece ve üstüne
 INDIRIM_ORANI = 0.10    # %10 indirim
 SEZON_AYLARI = (6, 7, 8, 9)     # Haziran - Eylül yaz sezonu
-SEZON_ZAMMI = 0.20              # sezondaki her gece için %20 fazla
+SEZON_ZAMMI = 0.50              # sezondaki her gece için %50 fazla (Antalya'da yaz fiyatları kışın 1,5-3 katı)
+EN_ILERI_GUN = 365              # giriş tarihi bugünden en fazla 1 yıl sonra olabilir
+EN_ILERI_CIKIS_GUN = 730        # çıkış tarihi bugünden en fazla 2 yıl sonra olabilir (yanlışlıkla 9999 yılı gibi)
 
 # Rezervasyona eklenebilen ücretli hizmetler. birim: "kisi_gece" (kişi x gece), "kisi" (kişi başı bir kez),
 # "rezervasyon" (rezervasyon başına bir kez)
 EKSTRA_HIZMETLER = {
-    "kahvalti": {"ad": "Açık büfe kahvaltı", "fiyat": 250, "birim": "kisi_gece"},
-    "transfer": {"ad": "Havalimanı transferi", "fiyat": 900, "birim": "rezervasyon"},
-    "spa": {"ad": "Spa ve hamam paketi", "fiyat": 1200, "birim": "kisi"},
+    "kahvalti": {"ad": "Açık büfe kahvaltı", "fiyat": 450, "birim": "kisi_gece"},
+    "transfer": {"ad": "Havalimanı transferi", "fiyat": 1500, "birim": "rezervasyon"},
+    "spa": {"ad": "Spa ve hamam paketi", "fiyat": 3000, "birim": "kisi"},
 }
 BIRIM_YAZILARI = {"kisi_gece": "kişi / gece", "kisi": "kişi", "rezervasyon": "rezervasyon"}
 
@@ -220,6 +224,12 @@ class OtelSistemi:
             raise TarihHatasi("Çıkış tarihi giriş tarihinden sonra olmalı.")
         if not gecmise_izin and giris < date.today():
             raise TarihHatasi("Geçmiş bir tarihe rezervasyon yapılamaz.")
+        if giris > date.today() + timedelta(days=EN_ILERI_GUN):
+            raise TarihHatasi(f"Rezervasyon en fazla {EN_ILERI_GUN} gün sonrası için yapılabilir "
+                              f"(son giriş tarihi {tarih_yaz(date.today() + timedelta(days=EN_ILERI_GUN))}).")
+        if cikis > date.today() + timedelta(days=EN_ILERI_CIKIS_GUN):
+            raise TarihHatasi(f"Çıkış tarihi en geç {tarih_yaz(date.today() + timedelta(days=EN_ILERI_CIKIS_GUN))} "
+                              "olabilir. Tarihi kontrol edin.")
         return giris, cikis
 
     @staticmethod
@@ -280,7 +290,7 @@ class OtelSistemi:
         return [kod for kod in EKSTRA_HIZMETLER if kod in ekstralar]
 
     def ucret_detayi(self, oda_no, giris, cikis, kisi=1, ekstralar=()):
-        """Ücretin bütün kalemleri. Her gece ayrı fiyatlanır: sezon gecesi %20 fazla.
+        """Ücretin bütün kalemleri. Her gece ayrı fiyatlanır: sezon gecesi SEZON_ZAMMI kadar fazla.
         Uzun konaklama indirimi sadece konaklamaya uygulanır, ekstra hizmetlere uygulanmaz."""
         giris, cikis = self.tarihleri_dogrula(giris, cikis, gecmise_izin=True)
         kisi = self.kisi_dogrula(kisi)
@@ -446,7 +456,7 @@ class OtelSistemi:
         if d:
             satirlar.append(f"{'Konaklama':<30}{para(d['normal_tutar']):>14}")
             if d["sezon_farki"]:
-                satirlar.append(f"{'Yaz sezonu farkı (%20)':<30}{para(d['sezon_farki']):>14}")
+                satirlar.append(f"{f'Yaz sezonu farkı (%{SEZON_ZAMMI * 100:.0f})':<30}{para(d['sezon_farki']):>14}")
             if d["indirim"]:
                 satirlar.append(f"{'7+ gece indirimi (%10)':<30}{'-' + para(d['indirim']):>14}")
             for ad, adet, tutar in d["ekstra_kalemleri"]:

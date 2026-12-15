@@ -8,7 +8,7 @@ from tkinter import filedialog, messagebox, ttk  # Fiş kaydetme, onay/iptal pen
 from arayuz_ana import BasePanel       # Ortak panel sınıfı
 from hatalar import OtelHatasi         # Yorum formunda sadece kendi hatalarımızı yakalamak için
 from modeller import ODA_TIPLERI, YORUM_EN_UZUN, YORUM_TURLERI, Rezervasyon, tarih_yaz
-from sistem import BIRIM_YAZILARI, EKSTRA_HIZMETLER, SEZON_ZAMMI  # Ekstra hizmet listesi ve sezon zammı
+from sistem import BIRIM_YAZILARI, EKSTRA_HIZMETLER, EN_ILERI_GUN, SEZON_ZAMMI  # Ekstra hizmet listesi ve sezon zammı
 from stil import (                     # Merkezi pastel tema, satır içi hata kartı ve modern bileşenler
     FONTLAR,
     OTEL_ADI,
@@ -102,8 +102,9 @@ class TakvimPenceresi(tk.Toplevel):
         yil = self.yil + (ay - 1) // 12
         ay = (ay - 1) % 12 + 1
         bugun = date.today()
-        if (yil, ay) < (bugun.year, bugun.month):       # geçmiş aylara gidilmez
-            return
+        son = bugun + timedelta(days=EN_ILERI_GUN)
+        if (yil, ay) < (bugun.year, bugun.month) or (yil, ay) > (son.year, son.month):
+            return                                      # geçmiş aylara ve 1 yıldan ileriye gidilmez
         self.yil, self.ay = yil, ay
         self.ciz()
 

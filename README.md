@@ -11,7 +11,7 @@ Yönetici şifreyle girip odaları, rezervasyonları, müşterileri, gelen yorum
 Ek özellikler:
 
 - **Doluluk takvimi:** seçilen odanın dolu günleri aylık takvimde kırmızı görünür; takvimden giriş ve çıkış günü seçilebilir.
-- **Sezon fiyatı:** Haziran-Eylül arasındaki her gece %20 fazla fiyatlanır.
+- **Sezon fiyatı:** Haziran-Eylül arasındaki her gece %50 fazla fiyatlanır.
 - **Ekstra hizmetler:** kahvaltı (kişi/gece), havalimanı transferi, spa paketi (kişi başı) rezervasyona eklenebilir.
 - **Rezervasyon fişi:** rezervasyondan sonra ve sorgulamada fiş gösterilir, `.txt` olarak kaydedilebilir.
 - **Giriş / çıkış (check-in / check-out):** rezervasyon durumu Bekliyor → Konaklıyor → Tamamlandı olarak ilerler.
@@ -119,6 +119,10 @@ otel-rezervasyon/
 | Suit | 301, 1905 |
 
 Rezervasyon numaraları `ANT-1001`, `ANT-1002` biçimindedir. 7 gece ve üzeri konaklamalarda %10 indirim uygulanır.
+Giriş tarihi en fazla 1 yıl, çıkış tarihi en fazla 2 yıl sonrası olabilir.
+
+Gecelik fiyatlar (sezon dışı): Tek Kişilik 3.000 TL, Çift Kişilik 4.500 TL, Aile Odası 7.000 TL, Suit 12.000 TL.
+Ekstra hizmetler: kahvaltı 450 TL (kişi/gece), havalimanı transferi 1.500 TL, spa ve hamam paketi 3.000 TL (kişi).
 
 ## Ekip için çalışma kuralları
 

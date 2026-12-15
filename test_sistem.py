@@ -110,14 +110,24 @@ suitler = dene("Tip filtresi (Suit)", BASARILI, sistem.uygun_odalari_bul, gun(12
 kontrol("Filtrede sadece suit var", suitler is not None and {o.tip for o in suitler} == {"Suit"},
         [o.oda_no for o in suitler or []])
 
+print("\n=== Konaklama süresi ve ileri tarih sınırı ===")
+dene("3 milyon gecelik rezervasyon", TarihHatasi, sistem.ucret_hesapla, 101, gun(1), "01.01.9999")
+dene("Uzun konaklama (45 gece) kabul", BASARILI, sistem.ucret_hesapla, 103, gun(100), gun(145))
+dene("Çıkış 2 yıldan ileri", TarihHatasi, sistem.ucret_hesapla, 103, gun(300), gun(731))
+dene("1 yıldan ileri giriş tarihi", TarihHatasi,
+     sistem.rezervasyon_olustur, "Ali", "Kaya", "05551112233", 103, gun(366), gun(368), 1)
+dene("Uygun oda aramada da sınır var", TarihHatasi, sistem.uygun_odalari_bul, gun(400), gun(402), 1)
+dene("Admin güncellemede de tarih sınırı", TarihHatasi,
+     sistem.rezervasyon_guncelle, "ANT-1001", 104, gun(10), "01.01.9999", 2)
+
 print("\n=== Ücret ve 7+ gece indirimi ===")
 ucret = dene("6 gece (indirim yok)", BASARILI, sistem.ucret_hesapla, 101, gun(1), gun(7))
-kontrol("6 gece = 9000 TL, indirim 0", ucret == (6, 9000.0, 0, 9000.0), ucret)
+kontrol("6 gece = 18000 TL, indirim 0", ucret == (6, 18000.0, 0, 18000.0), ucret)
 ucret = dene("7 gece (%10 indirim)", BASARILI, sistem.ucret_hesapla, 101, gun(1), gun(8))
-kontrol("7 gece = 10500 - 1050 = 9450 TL", ucret == (7, 10500.0, 1050.0, 9450.0), ucret)
+kontrol("7 gece = 21000 - 2100 = 18900 TL", ucret == (7, 21000.0, 2100.0, 18900.0), ucret)
 rez = dene("7 gecelik rezervasyon", BASARILI,
            sistem.rezervasyon_olustur, "Elif", "Şahin", "05061234567", 1905, gun(20), gun(27), 3)
-kontrol("Rezervasyon tutarına indirim yansıdı", rez is not None and rez.toplam == 7 * 6500 * 0.9,
+kontrol("Rezervasyon tutarına indirim yansıdı", rez is not None and rez.toplam == 7 * 12000 * 0.9,
         rez and rez.toplam)
 
 print("\n=== İptal ===")
@@ -139,14 +149,14 @@ dene("İptal edilmiş rezervasyonu güncelleme", GecersizGirisHatasi,
      sistem.rezervasyon_guncelle, "ANT-1001", 104, gun(30), gun(31), 2)
 
 print("\n=== Admin: oda yönetimi ===")
-dene("Yeni oda ekleme (302)", BASARILI, sistem.oda_ekle, 302, "Suit", 4, 7000)
+dene("Yeni oda ekleme (302)", BASARILI, sistem.oda_ekle, 302, "Suit", 4, 13000)
 dene("Aynı numaralı oda", GecersizGirisHatasi, sistem.oda_ekle, 104, "Suit", 2, 5000)
 dene("Geçersiz oda tipi", GecersizGirisHatasi, sistem.oda_ekle, 303, "Kral Dairesi", 2, 5000)
 dene("Negatif fiyat", GecersizGirisHatasi, sistem.oda_ekle, 303, "Suit", 2, -100)
 dene("Fiyat yerine metin", GecersizGirisHatasi, sistem.oda_ekle, 303, "Suit", 2, "pahalı")
-dene("Fiyat güncelleme (101 -> 1750)", BASARILI, sistem.oda_guncelle, 101, "Tek Kişilik", 1, 1750)
+dene("Fiyat güncelleme (101 -> 3250)", BASARILI, sistem.oda_guncelle, 101, "Tek Kişilik", 1, 3250)
 dene("Kapasiteyi rezervasyonun altına düşürme", KapasiteHatasi,
-     sistem.oda_guncelle, 1905, "Suit", 2, 6500)
+     sistem.oda_guncelle, 1905, "Suit", 2, 12000)
 dene("Aktif rezervasyonlu odayı silme (104)", GecersizGirisHatasi, sistem.oda_sil, 104)
 dene("Boş odayı silme (302)", BASARILI, sistem.oda_sil, 302)
 dene("Olmayan odayı silme (302)", KayitBulunamadiHatasi, sistem.oda_sil, 302)
@@ -183,22 +193,22 @@ bugun = date.today()
 yaz_yili = bugun.year if bugun < date(bugun.year, 6, 1) else bugun.year + 1
 yaz = lambda ay, g: f"{g:02d}.{ay:02d}.{yaz_yili}"           # gelecek yazdan bir tarih
 ucret = dene("Sezonda 3 gece (101, Temmuz)", BASARILI, sistem.ucret_hesapla, 101, yaz(7, 10), yaz(7, 13))
-kontrol("3 x 1750 x 1.2 = 6300 TL", ucret == (3, 6300.0, 0, 6300.0), ucret)
+kontrol("3 x 3250 x 1.5 = 14625 TL", ucret == (3, 14625.0, 0, 14625.0), ucret)
 detay = dene("Sezona taşan konaklama (30.05-03.06)", BASARILI, sistem.ucret_detayi, 101, yaz(5, 30), yaz(6, 3))
-kontrol("Sadece 2 gece sezonda (zam 700 TL)", detay is not None and detay["sezon_gece"] == 2
-        and detay["sezon_farki"] == 700, detay and (detay["sezon_gece"], detay["sezon_farki"]))
+kontrol("Sadece 2 gece sezonda (zam 3250 TL)", detay is not None and detay["sezon_gece"] == 2
+        and detay["sezon_farki"] == 3250, detay and (detay["sezon_gece"], detay["sezon_farki"]))
 detay = dene("Ekstralı ücret (2 kişi, 3 gece)", BASARILI, sistem.ucret_detayi,
              104, gun(30), gun(33), 2, ["kahvalti", "transfer", "spa"])
-kontrol("Kahvaltı 1500 + transfer 900 + spa 2400", detay is not None and detay["ekstra_toplam"] == 4800
-        and detay["toplam"] == 3 * 2500 + 4800, detay and detay["ekstra_kalemleri"])
+kontrol("Kahvaltı 2700 + transfer 1500 + spa 6000", detay is not None and detay["ekstra_toplam"] == 10200
+        and detay["toplam"] == 3 * 4500 + 10200, detay and detay["ekstra_kalemleri"])
 detay = sistem.ucret_detayi(104, gun(30), gun(38), 1, ["transfer"])
-kontrol("İndirim ekstraya uygulanmıyor (8 gece)", detay["indirim"] == 2000 and detay["toplam"] == 18000 + 900,
+kontrol("İndirim ekstraya uygulanmıyor (8 gece)", detay["indirim"] == 3600 and detay["toplam"] == 32400 + 1500,
         (detay["indirim"], detay["toplam"]))
 dene("Bilinmeyen ekstra hizmet", GecersizGirisHatasi, sistem.ucret_detayi, 104, gun(30), gun(33), 2, ["jakuzi"])
 ekstrali = dene("Ekstralı rezervasyon", BASARILI, sistem.rezervasyon_olustur,
                 "Elif", "Su", "05301112233", 105, gun(30), gun(33), 2, ["spa", "kahvalti", "spa"])
 kontrol("Ekstralar kayıtta, tekrar yok, tutar doğru", ekstrali is not None
-        and ekstrali.ekstralar == ["kahvalti", "spa"] and ekstrali.toplam == 7500 + 1500 + 2400,
+        and ekstrali.ekstralar == ["kahvalti", "spa"] and ekstrali.toplam == 13500 + 2700 + 6000,
         ekstrali and (ekstrali.ekstralar, ekstrali.toplam))
 
 print("\n=== Giriş / çıkış (check-in / check-out) ===")
@@ -218,7 +228,7 @@ dene("Konaklarken çakışma korunuyor", CakismaHatasi,
 dene("Erken check-out", BASARILI, sistem.misafir_cikis_yap, konuk.rez_no)
 kontrol("Tamamlandı, çıkış ertesi güne çekildi", konuk.durum_yazisi == "Tamamlandı"
         and konuk.cikis == date.today() + timedelta(days=1), (konuk.durum_yazisi, konuk.cikis))
-kontrol("Erken çıkışta toplam değişmedi (iade yok)", konuk.toplam == 3 * 2500, konuk.toplam)
+kontrol("Erken çıkışta toplam değişmedi (iade yok)", konuk.toplam == 3 * 4500, konuk.toplam)
 dene("Erken çıkış sonrası oda yeniden boş", BASARILI,
      sistem.rezervasyon_olustur, "Ali", "Kaya", "05551112233", 106, gun(1), gun(2), 1)
 dene("Tamamlanan rezervasyon iptal edilemez", GecersizGirisHatasi, sistem.rezervasyon_iptal, konuk.rez_no)
@@ -251,7 +261,7 @@ kontrol("Geçmiş gün 'gecmis'", sistem.oda_takvimi(105, dun.year, dun.month)[d
 dene("Geçersiz ay (13)", GecersizGirisHatasi, sistem.oda_takvimi, 105, 2027, 13)
 fis = dene("Rezervasyon fişi", BASARILI, sistem.rezervasyon_fisi, ekstrali.rez_no if ekstrali else "1", "Mavi Koy Otel")
 kontrol("Fişte numara, ekstra ve toplam var", fis is not None and ekstrali.rez_no in fis
-        and "Spa ve hamam paketi" in fis and "11.400 TL" in fis, "")
+        and "Spa ve hamam paketi" in fis and "22.200 TL" in fis, "")
 
 print("\n=== İşlem kaydı ===")
 islemler = [k["islem"] for k in sistem.islem_kayitlari()]
@@ -337,7 +347,7 @@ print("\n=== Dosyaya kaydetme ===")
 yeniden = OtelSistemi(JsonDeposu(KLASOR))      # program kapatılıp açılmış gibi
 kontrol("Rezervasyonlar dosyadan geri okundu", len(yeniden.rezervasyonlar) == len(sistem.rezervasyonlar),
         len(yeniden.rezervasyonlar))
-kontrol("Güncel fiyat dosyada (101 = 1750)", yeniden.oda_bul(101).fiyat == 1750)
+kontrol("Güncel fiyat dosyada (101 = 3250)", yeniden.oda_bul(101).fiyat == 3250)
 kontrol("İptal durumu dosyada", not yeniden.rezervasyon_bul("ANT-1001").aktif_mi)
 kontrol("Yeni numara kaldığı yerden devam", yeniden._yeni_rez_no() == "ANT-1012",
         yeniden._yeni_rez_no())
